@@ -1179,10 +1179,14 @@
         const nextTab = validTabs.includes(tab) ? tab : "dashboard";
         state.activeTab = nextTab;
         document.querySelectorAll("#nav .nav-btn").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.tab === nextTab);
+          const isMatch = btn.dataset.tab === nextTab;
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
         });
         document.querySelectorAll(".view").forEach(view => {
-          view.classList.toggle("active", view.id === "view-" + nextTab);
+          const isMatch = view.id === "view-" + nextTab;
+          view.classList.toggle("active", isMatch);
+          view.hidden = !isMatch;
         });
         saveState();
       }
@@ -1725,6 +1729,7 @@
         }).join("");
 
         updateTimerUI();
+        setActiveTab(state.activeTab);
       }
 
       function updateTimerUI() {
@@ -1769,9 +1774,16 @@
           dateKey: todayKey(new Date(nowTs))
         };
         saveState();
+        updateTimerUI();
         renderAll();
-        trackMyPresence();
-        showToast(`Started ${subject}`);
+        showToast("Study session started");
+      });
+
+      document.getElementById("nav").addEventListener("click", e => {
+        const btn = e.target.closest(".nav-btn[data-tab]");
+        if (!btn) return;
+        e.preventDefault();
+        setActiveTab(btn.dataset.tab);
       });
 
       document.getElementById("stopSessionBtn").addEventListener("click", () => {
