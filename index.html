@@ -1196,6 +1196,7 @@
         document.querySelectorAll(".view").forEach(view => {
           const isMatch = view.id === "view-" + nextTab;
           view.classList.toggle("active", isMatch);
+          view.style.display = isMatch ? "block" : "none";
           view.hidden = !isMatch;
         });
         saveState();
@@ -1804,6 +1805,12 @@
         updateTimerUI();
         renderAll();
         showToast("Study session started");
+      });
+      document.getElementById("nav").addEventListener("click", e => {
+        const btn = e.target.closest("#nav .nav-btn");
+        if (!btn || !btn.dataset.tab) return;
+        e.preventDefault();
+        setActiveTab(btn.dataset.tab);
       });
 
       document.getElementById("pauseSessionBtn").addEventListener("click", () => {
