@@ -76,7 +76,54 @@
       position: relative;
       overflow: hidden;
       border-radius: var(--radius-lg);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      will-change: transform;
+      transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(var(--ms, 1));
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cd-box::after, .card::after, .habit-group-card::after, .routine-card::after, .habits-add-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: var(--glow, 0);
+      background: radial-gradient(
+        260px circle at var(--px, 50%) var(--py, 50%),
+        rgba(255, 255, 255, 0.14),
+        rgba(99, 102, 241, 0.09) 38%,
+        transparent 72%
+      );
+      transition: opacity 0.28s ease;
+    }
+
+    html[data-theme="light"] .cd-box::after,
+    html[data-theme="light"] .card::after,
+    html[data-theme="light"] .habit-group-card::after,
+    html[data-theme="light"] .routine-card::after,
+    html[data-theme="light"] .habits-add-bar::after {
+      background: radial-gradient(
+        260px circle at var(--px, 50%) var(--py, 50%),
+        rgba(255, 255, 255, 0.55),
+        rgba(99, 102, 241, 0.12) 40%,
+        transparent 72%
+      );
+    }
+
+    .cd-box:hover, .card:hover, .habit-group-card:hover, .routine-card:hover, .habits-add-bar:hover {
+      border-color: rgba(165, 180, 252, 0.42);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar {
+        will-change: auto;
+        transform: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .cd-box::after, .card::after, .habit-group-card::after, .routine-card::after, .habits-add-bar::after {
+        display: none;
+      }
     }
 
     .cd-box:hover, .card:hover, .habit-group-card:hover, .routine-card:hover, .habits-add-bar:hover {
@@ -684,7 +731,7 @@
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
               <div class="hero-title">Multiplayer Leaderboard</div>
-              <div class="hero-sub">1 min study = 1 XP (10 min = 10 XP) · Each level triples from Level 1 (50 XP).</div>
+              <div class="hero-sub">1 min study = 1 XP · Each completed habit today = +10 XP · Level thresholds triple from Level 1 (50 XP).</div>
             </div>
           </div>
 
@@ -1089,13 +1136,13 @@
         if (state.activeSession) {
           totalSec += Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
         }
-        return Math.floor(totalSec / 60);
+        const studyXp = Math.floor(totalSec / 60);
+        const doneHabitsCount = (state.habits || []).filter(h => h && h.doneToday).length;
+        const habitXp = doneHabitsCount * 10;
+        return studyXp + habitXp;
       }
 
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        if (!el) return;
-        el.textContent = msg;
+      let state = loadState();
         el.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
@@ -1598,8 +1645,13 @@
         document.getElementById("mpProgressTitle").textContent = `Level ${myInfo.level} Progress`;
         document.getElementById("mpProgressText").textContent = `${myInfo.currentXp} / ${myInfo.neededXp} XP`;
         document.getElementById("mpProgressBar").style.width = `${myInfo.pct}%`;
+        const studyXpTotal = Math.floor(
+          (state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) +
+            (state.activeSession ? Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000)) : 0)) / 60
+        );
+        const habitXpTotal = (state.habits || []).filter(h => h && h.doneToday).length * 10;
         document.getElementById("mpNextLevelMeta").textContent =
-          `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold).`;
+          `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold) · Breakdown: ${studyXpTotal} study XP + ${habitXpTotal} habit XP.`;
         document.getElementById("mpPlayersCount").textContent = `${board.length} ${board.length === 1 ? "player" : "players"}`;
         document.getElementById("mpSyncStatus").textContent = supabaseOnline
           ? "Connected to Supabase leaderboard · Green = online (Presence / 60s heartbeat), Grey = offline."
@@ -1769,6 +1821,7 @@
 
       document.addEventListener("change", e => {
         const t = e.target;
+        let habitToggled = false;
         if (t.dataset.top3 !== undefined) {
           state.top3[Number(t.dataset.top3)].done = t.checked;
         } else if (t.dataset.habit) {
@@ -1776,6 +1829,7 @@
           if (h) {
             h.doneToday = t.checked;
             h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1));
+            habitToggled = true;
           }
         } else if (t.dataset.routine && t.dataset.routineId) {
           const routines = normalizeGlowRoutines(state.glowRoutines);
@@ -1787,165 +1841,9 @@
         }
         saveState();
         renderAll();
-      });
-
-      document.addEventListener("click", e => {
-        const b = e.target.closest("button");
-        if (!b || b.closest("#nav")) return;
-        if (b.id === "cancelSubjectsBtn") {
-          state.editingSubjects = false;
-        } else if (b.id === "saveSubjectsBtn") {
-          const ta = document.getElementById("editSubjectsTextarea");
-          const lines = ta ? ta.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
-          const cur = getCurrentPhase();
-          cur.subjects = lines;
-          if (String(cur.id) === "1") state.phase1Subjects = lines;
-          if (String(cur.id) === "2") state.phase2Subjects = lines;
-          state.editingSubjects = false;
-          showToast(`${cur.name} list updated`);
-        } else if (b.dataset.savePhase) {
-          const pid = b.dataset.savePhase;
-          const inp = document.querySelector(`input[data-rename-phase="${pid}"]`);
-          const newName = inp ? inp.value.trim() : "";
-          if (!newName) return showToast("Phase name cannot be empty");
-          const target = (state.phases || []).find(p => String(p.id) === String(pid));
-          if (target) target.name = newName;
-          showToast("Phase renamed");
-        } else if (b.dataset.delPhase) {
-          const pid = b.dataset.delPhase;
-          if ((state.phases || []).length <= 1) return showToast("Keep at least one phase");
-          state.phases = state.phases.filter(p => String(p.id) !== String(pid));
-          if (String(state.phase) === String(pid)) state.phase = state.phases[0].id;
-          showToast("Phase removed");
-        } else if (b.dataset.workoutDay) {
-          state.selectedWorkoutDay = b.dataset.workoutDay;
-          state.editingWorkoutDay = null;
-        } else if (b.dataset.editWorkout) {
-          state.editingWorkoutDay = b.dataset.editWorkout;
-        } else if (b.dataset.cancelWorkout) {
-          state.editingWorkoutDay = null;
-        } else if (b.dataset.saveWorkout) {
-          const d = b.dataset.saveWorkout;
-          const focusEl = document.getElementById("editWorkoutFocus");
-          const exEl = document.getElementById("editWorkoutExercises");
-          const focusVal = focusEl ? focusEl.value.trim() : "";
-          const exLines = exEl ? exEl.value.split("\n").map(line => line.trim()).filter(Boolean) : [];
-          if (!focusVal) return showToast("Enter a workout focus title");
-          state.workoutSplit = normalizeWorkoutSplit(state.workoutSplit).map(item =>
-            item.day === d
-              ? { day: d, focus: focusVal, exercises: exLines.length ? exLines : item.exercises }
-              : item
-          );
-          state.editingWorkoutDay = null;
-          showToast(`${d} workout updated`);
-        } else if (b.dataset.toggleWorkout) {
-          const d = b.dataset.toggleWorkout;
-          state.workoutDone = Object.assign({}, state.workoutDone, { [d]: !state.workoutDone[d] });
-        } else if (b.dataset.delTop3 !== undefined) {
-          state.top3.splice(Number(b.dataset.delTop3), 1);
-        } else if (b.dataset.delHabit) {
-          state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
-        } else if (b.dataset.delScheme) {
-          state.schemes = (state.schemes || []).filter(x => x.id !== b.dataset.delScheme);
-          showToast("Scheme removed");
-        } else if (b.dataset.delBody !== undefined) {
-          state.bodyLogs.splice(Number(b.dataset.delBody), 1);
-        } else {
-          return;
-        }
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("startSessionBtn").addEventListener("click", () => {
-        const subject = document.getElementById("sessionSubject").value;
-        if (!subject) return showToast("Add a subject in Focus Cards first (click Edit)");
-        state.activeSession = { subject, startTs: Date.now(), dateKey: todayKey() };
-        saveState();
-        updateTimerUI();
-        showToast("Study session started");
-      });
-
-      document.getElementById("stopSessionBtn").addEventListener("click", () => {
-        if (!state.activeSession) return;
-        const endTs = Date.now();
-        const dur = Math.max(1, Math.floor((endTs - state.activeSession.startTs) / 1000));
-        state.studySessions.unshift({
-          id: "s_" + Date.now(),
-          date: state.activeSession.dateKey,
-          subject: state.activeSession.subject,
-          startTs: state.activeSession.startTs,
-          endTs,
-          durationSec: dur
-        });
-        state.activeSession = null;
-        saveState();
-        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-        renderAll();
-        showToast(`Saved ${fmtHM(dur)}`);
-      });
-
-      document.getElementById("cfgSave").addEventListener("click", () => {
-        state.profile.name = document.getElementById("cfgName").value.trim() || "Champ";
-        state.profile.dailyStudyGoalHrs = Math.max(0.5, Number(document.getElementById("cfgStudyGoal").value) || 4);
-        state.profile.upcomingExamDate = document.getElementById("cfgUpcomingExam").value || "2027-01-04";
-        saveState();
-        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-        renderAll();
-        showToast("Settings saved");
-      });
-
-      document.getElementById("mpRefreshBtn").addEventListener("click", async () => {
-        await syncMyScoreToSupabase();
-        await fetchRemoteLeaderboard();
-        showToast("Leaderboard synced!");
-      });
-
-      document.getElementById("exportJson").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `life-planner-2027-${todayKey()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("importFile").click());
-      document.getElementById("importFile").addEventListener("change", async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        try {
-          const parsed = JSON.parse(await file.text());
-          const base = defaultState();
-          state = Object.assign(base, parsed, {
-            profile: migrateProfile(parsed.profile),
-            schemes: Array.isArray(parsed.schemes)
-              ? parsed.schemes.filter(s => s && s.name && s.date).map((s, idx) => ({
-                  id: s.id || `sch_${idx}_${Date.now()}`,
-                  name: String(s.name).trim(),
-                  date: String(s.date).slice(0, 10)
-                }))
-              : [],
-            glowRoutines: normalizeGlowRoutines(parsed.glowRoutines),
-            workoutSplit: normalizeWorkoutSplit(parsed.workoutSplit),
-            editingWorkoutDay: null,
-            phase1Subjects: normalizeSubjects(parsed.phase1Subjects, PHASE_1_SUBJECTS),
-            phase2Subjects: normalizeSubjects(parsed.phase2Subjects, PHASE_2_SUBJECTS),
-            phases: normalizePhases(parsed.phases, parsed.phase1Subjects, parsed.phase2Subjects),
-            editingSubjects: false,
-            workoutDone: Object.assign(base.workoutDone, parsed.workoutDone || {})
-          });
-          if (!state.phases.some(p => String(p.id) === String(state.phase))) {
-            state.phase = state.phases[0].id;
-          }
-          saveState();
-          setActiveTab(state.activeTab);
+        if (habitToggled) {
           syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-          renderAll();
-          showToast("Backup imported");
-        } catch {
-          showToast("Invalid JSON file");
+          trackMyPresence();
         }
       });
 
@@ -1986,6 +1884,69 @@
         checkMidnightRollover();
         if (state.activeSession) updateTimerUI();
       }, 1000);
+
+      (function initMagneticBoxes() {
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion) return;
+
+        const SELECTOR = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
+        let activeBox = null;
+        let rafId = 0;
+        let pendingEvent = null;
+
+        function resetBox(el) {
+          if (!el) return;
+          el.style.setProperty("--mx", "0px");
+          el.style.setProperty("--my", "0px");
+          el.style.setProperty("--ms", "1");
+          el.style.setProperty("--glow", "0");
+        }
+
+        function applyMagnetic() {
+          rafId = 0;
+          if (!pendingEvent) return;
+          const e = pendingEvent;
+          pendingEvent = null;
+
+          const box = e.target && typeof e.target.closest === "function" ? e.target.closest(SELECTOR) : null;
+          if (box !== activeBox) {
+            resetBox(activeBox);
+            activeBox = box;
+          }
+          if (!box) return;
+
+          const rect = box.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const relX = e.clientX - rect.left;
+          const relY = e.clientY - rect.top;
+          const nx = Math.max(-0.5, Math.min(0.5, (relX / rect.width) - 0.5));
+          const ny = Math.max(-0.5, Math.min(0.5, (relY / rect.height) - 0.5));
+          const maxShift = box.classList.contains("cd-box") ? 10 : 6;
+
+          box.style.setProperty("--mx", `${(nx * maxShift).toFixed(2)}px`);
+          box.style.setProperty("--my", `${(ny * maxShift).toFixed(2)}px`);
+          box.style.setProperty("--ms", box.classList.contains("cd-box") ? "1.022" : "1.01");
+          box.style.setProperty("--px", `${relX.toFixed(1)}px`);
+          box.style.setProperty("--py", `${relY.toFixed(1)}px`);
+          box.style.setProperty("--glow", "1");
+        }
+
+        document.addEventListener("pointermove", e => {
+          if (e.pointerType && e.pointerType !== "mouse") return;
+          pendingEvent = e;
+          if (!rafId) rafId = requestAnimationFrame(applyMagnetic);
+        }, { passive: true });
+
+        document.addEventListener("pointerleave", () => {
+          pendingEvent = null;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          resetBox(activeBox);
+          activeBox = null;
+        });
+      })();
 
       setActiveTab(state.activeTab);
       renderAll();
