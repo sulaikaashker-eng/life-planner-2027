@@ -9,10 +9,10 @@
   <style>
     :root {
       --bg-canvas: #040814;
-      --glass-bg: rgba(10, 19, 38, 0.56);
-      --glass-bg-strong: rgba(8, 15, 31, 0.78);
+      --glass-bg: rgba(10, 19, 38, 0.62);
+      --glass-bg-strong: rgba(8, 15, 31, 0.86);
       --glass-border: rgba(148, 163, 184, 0.18);
-      --glass-highlight: rgba(255, 255, 255, 0.06);
+      --glass-highlight: rgba(255, 255, 255, 0.07);
       --text-primary: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
@@ -29,8 +29,8 @@
 
     html[data-theme="light"] {
       --bg-canvas: #e9effc;
-      --glass-bg: rgba(255, 255, 255, 0.64);
-      --glass-bg-strong: rgba(255, 255, 255, 0.84);
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-strong: rgba(255, 255, 255, 0.9);
       --glass-border: rgba(15, 23, 42, 0.12);
       --glass-highlight: rgba(255, 255, 255, 0.75);
       --text-primary: #0f172a;
@@ -66,60 +66,27 @@
 
     .glass {
       background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(165%);
-      -webkit-backdrop-filter: blur(26px) saturate(165%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
       border: 1px solid var(--glass-border);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar {
       position: relative;
       overflow: hidden;
-      border-radius: 24px;
-      will-change: transform;
-      transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(var(--ms, 1));
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .cd-box::after, .card::after, .habit-group-card::after, .routine-card::after, .habits-add-bar::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: var(--glow, 0);
-      background: radial-gradient(
-        260px circle at var(--px, 50%) var(--py, 50%),
-        rgba(255, 255, 255, 0.14),
-        rgba(99, 102, 241, 0.09) 38%,
-        transparent 72%
-      );
-      transition: opacity 0.28s ease;
-    }
-
-    html[data-theme="light"] .cd-box::after,
-    html[data-theme="light"] .card::after,
-    html[data-theme="light"] .habit-group-card::after,
-    html[data-theme="light"] .routine-card::after,
-    html[data-theme="light"] .habits-add-bar::after {
-      background: radial-gradient(
-        260px circle at var(--px, 50%) var(--py, 50%),
-        rgba(255, 255, 255, 0.55),
-        rgba(99, 102, 241, 0.12) 40%,
-        transparent 72%
-      );
+      border-radius: var(--radius-lg);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .cd-box:hover, .card:hover, .habit-group-card:hover, .routine-card:hover, .habits-add-bar:hover {
       border-color: rgba(165, 180, 252, 0.42);
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
     .nav { display: flex; flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
     .nav-btn {
       display: inline-flex;
       align-items: center;
-      width: auto;
       padding: 8px 14px;
       border-radius: 999px;
       border: 1px solid transparent;
@@ -133,8 +100,8 @@
     }
     .nav-btn:hover { background: var(--glass-highlight); color: var(--text-primary); }
     .nav-btn.active {
-      background: rgba(99, 102, 241, 0.22);
-      border-color: rgba(129, 140, 248, 0.45);
+      background: rgba(99, 102, 241, 0.26);
+      border-color: rgba(129, 140, 248, 0.55);
       color: var(--text-primary);
     }
 
@@ -148,14 +115,13 @@
       gap: 12px 18px;
       padding: 12px 24px;
       border-bottom: 1px solid var(--glass-border);
-      background: rgba(8, 15, 31, 0.68);
-      backdrop-filter: blur(22px) saturate(150%);
-      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      background: rgba(8, 15, 31, 0.82);
+      backdrop-filter: blur(20px);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 40;
     }
-    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.76); }
+    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.86); }
 
     .topbar-left { display: flex; align-items: center; gap: 10px; }
     .topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -175,7 +141,7 @@
     }
     html[data-theme="light"] .topbar-pill { color: #3730a3; }
 
-    .main { padding: 24px 28px 52px; max-width: 1220px; width: 100%; margin: 0 auto; }
+    .main { padding: 24px 28px 52px; max-width: 1220px; width: 100%; margin: 0 auto; position: relative; z-index: 1; }
 
     .hero-head {
       display: flex;
@@ -190,12 +156,13 @@
 
     .pill-switch {
       display: inline-flex;
+      flex-wrap: wrap;
       padding: 3px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.65);
+      background: rgba(9, 17, 34, 0.72);
     }
-    html[data-theme="light"] .pill-switch { background: rgba(255, 255, 255, 0.72); }
+    html[data-theme="light"] .pill-switch { background: rgba(255, 255, 255, 0.8); }
     .pill-switch button {
       border: none;
       background: transparent;
@@ -210,7 +177,7 @@
 
     .btn {
       border: 1px solid var(--glass-border);
-      background: rgba(15, 23, 42, 0.58);
+      background: rgba(15, 23, 42, 0.68);
       color: var(--text-primary);
       padding: 9px 14px;
       border-radius: var(--radius-sm);
@@ -219,12 +186,13 @@
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.15s ease;
     }
-    html[data-theme="light"] .btn { background: rgba(255, 255, 255, 0.78); }
-    .btn:hover { transform: translateY(-1px); border-color: rgba(148, 163, 184, 0.45); }
+    html[data-theme="light"] .btn { background: rgba(255, 255, 255, 0.86); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(148, 163, 184, 0.45); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.primary { background: #6366f1; border-color: transparent; color: #fff; }
     .btn.emerald { background: #10b981; border-color: transparent; color: #03261d; }
     .btn.warn { background: #f59e0b; border-color: transparent; color: #1f1300; }
-    .btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn.danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
     html[data-theme="light"] .btn.danger { color: #b91c1c; }
 
     .view { display: none; }
@@ -242,9 +210,9 @@
       padding: 18px 20px;
       border-radius: var(--radius-lg);
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.56);
+      background: rgba(9, 17, 34, 0.62);
     }
-    html[data-theme="light"] .cd-box { background: rgba(255, 255, 255, 0.68); }
+    html[data-theme="light"] .cd-box { background: rgba(255, 255, 255, 0.74); }
     .cd-box::before {
       content: "";
       position: absolute;
@@ -292,12 +260,12 @@
       padding: 18px;
       border-radius: 12px;
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.48);
+      background: rgba(9, 17, 34, 0.52);
       text-align: center;
       font-size: 13px;
       color: var(--text-muted);
     }
-    html[data-theme="light"] .empty-box { background: rgba(255, 255, 255, 0.56); }
+    html[data-theme="light"] .empty-box { background: rgba(255, 255, 255, 0.62); }
 
     .list-item {
       display: flex;
@@ -307,24 +275,27 @@
       padding: 10px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.52);
+      background: rgba(9, 17, 34, 0.58);
       margin-bottom: 8px;
     }
-    html[data-theme="light"] .list-item { background: rgba(255, 255, 255, 0.65); }
+    html[data-theme="light"] .list-item { background: rgba(255, 255, 255, 0.72); }
     .list-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .list-title { font-size: 13px; font-weight: 600; word-break: break-word; }
     .list-title.done { text-decoration: line-through; opacity: 0.6; }
 
-    input[type="text"], input[type="number"], input[type="date"], select {
-      background: rgba(9, 17, 34, 0.72);
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      background: rgba(9, 17, 34, 0.78);
       color: var(--text-primary);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-sm);
       padding: 9px 12px;
       font-size: 13px;
+      font-family: inherit;
       outline: none;
     }
-    html[data-theme="light"] input, html[data-theme="light"] select { background: rgba(255, 255, 255, 0.85); }
+    html[data-theme="light"] input, html[data-theme="light"] select, html[data-theme="light"] textarea {
+      background: rgba(255, 255, 255, 0.9);
+    }
     input[type="checkbox"] { width: 16px; height: 16px; accent-color: #6366f1; cursor: pointer; flex-shrink: 0; }
 
     .row-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
@@ -355,10 +326,10 @@
       padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.56);
+      background: rgba(9, 17, 34, 0.62);
       margin-bottom: 10px;
     }
-    html[data-theme="light"] .habit-row { background: rgba(255, 255, 255, 0.68); }
+    html[data-theme="light"] .habit-row { background: rgba(255, 255, 255, 0.74); }
     .habit-row:last-child { margin-bottom: 0; }
     .habit-row-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .dots-7 { display: inline-flex; gap: 3.5px; align-items: center; }
@@ -368,12 +339,12 @@
     .habit-del-btn {
       width: 24px; height: 24px; border-radius: 999px;
       border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text-muted);
       font-size: 13px; font-weight: 700; cursor: pointer;
       display: grid; place-items: center;
     }
-    .habit-del-btn:hover {
+    .habit-del-btn:hover:not(:disabled) {
       border-color: rgba(239, 68, 68, 0.55);
       color: #fca5a5;
       background: rgba(239, 68, 68, 0.18);
@@ -390,7 +361,7 @@
     .day-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
     .day-pill {
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.56);
+      background: rgba(9, 17, 34, 0.62);
       color: var(--text-secondary);
       padding: 6px 12px;
       border-radius: 999px;
@@ -403,14 +374,14 @@
       padding: 18px 20px;
       border-radius: var(--radius-md);
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.52);
+      background: rgba(9, 17, 34, 0.58);
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 16px;
     }
     html[data-theme="light"] .workout-detail-box,
-    html[data-theme="light"] .day-pill { background: rgba(255, 255, 255, 0.68); }
+    html[data-theme="light"] .day-pill { background: rgba(255, 255, 255, 0.74); }
     .workout-detail-title { font-size: 15px; font-weight: 800; color: #818cf8; margin-bottom: 10px; }
     html[data-theme="light"] .workout-detail-title { color: #4f46e5; }
     .workout-detail-title.done { text-decoration: line-through; opacity: 0.7; }
@@ -420,19 +391,10 @@
     .workout-edit-textarea {
       width: 100%;
       min-height: 112px;
-      background: rgba(9, 17, 34, 0.72);
-      color: var(--text-primary);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      font-size: 13px;
-      font-family: inherit;
       line-height: 1.5;
-      outline: none;
       resize: vertical;
       margin-top: 8px;
     }
-    html[data-theme="light"] .workout-edit-textarea { background: rgba(255, 255, 255, 0.85); }
     .routine-card { border-radius: var(--radius-lg); padding: 18px 20px; }
     .routine-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; }
     .routine-item {
@@ -442,11 +404,11 @@
       padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid var(--glass-border);
-      background: rgba(9, 17, 34, 0.56);
+      background: rgba(9, 17, 34, 0.62);
       margin-bottom: 10px;
       cursor: pointer;
     }
-    html[data-theme="light"] .routine-item { background: rgba(255, 255, 255, 0.66); }
+    html[data-theme="light"] .routine-item { background: rgba(255, 255, 255, 0.72); }
     .routine-item:last-child { margin-bottom: 0; }
     .body-log-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
@@ -457,12 +419,12 @@
       display: inline-block; padding: 3px 9px; border-radius: 999px;
       font-size: 11px; font-weight: 700;
       border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text-secondary);
     }
 
     .toast {
-      position: fixed; right: 22px; bottom: 22px; z-index: 99;
+      position: fixed; right: 22px; bottom: 22px; z-index: 200;
       padding: 12px 16px; border-radius: var(--radius-sm);
       background: var(--glass-bg-strong);
       border: 1px solid var(--accent-2);
@@ -470,6 +432,19 @@
       opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(4, 8, 20, 0.8);
+      backdrop-filter: blur(12px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
 
     @media (max-width: 980px) {
       .grid-4, .grid-3, .grid-2, .dash-split, .habits-grid-2x2 { grid-template-columns: 1fr; }
@@ -486,17 +461,17 @@
           <span class="topbar-pill" id="topPhasePill">Phase 1: Studies</span>
         </div>
 
-        <nav class="nav" id="nav">
-          <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
-          <button class="nav-btn" data-tab="habits">Discipline & Habits</button>
-          <button class="nav-btn" data-tab="glowup">Exercise & Glow-Up</button>
-          <button class="nav-btn" data-tab="studies">Studies (Phase 1 → 2)</button>
-          <button class="nav-btn" data-tab="multiplayer">Multiplayer</button>
-          <button class="nav-btn" data-tab="settings">Settings & Data</button>
+        <nav class="nav" id="nav" aria-label="Primary Navigation">
+          <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+          <button type="button" class="nav-btn" data-tab="habits">Discipline &amp; Habits</button>
+          <button type="button" class="nav-btn" data-tab="glowup">Exercise &amp; Glow-Up</button>
+          <button type="button" class="nav-btn" data-tab="studies">Studies (Phase 1 → 2)</button>
+          <button type="button" class="nav-btn" data-tab="multiplayer">Multiplayer</button>
+          <button type="button" class="nav-btn" data-tab="settings">Settings &amp; Data</button>
         </nav>
 
         <div class="topbar-right">
-          <button class="btn" id="themeBtn">Light Mode</button>
+          <button type="button" class="btn" id="themeBtn">Light Mode</button>
         </div>
       </header>
 
@@ -508,7 +483,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <div class="pill-switch" id="phaseSwitch"></div>
-            <button class="btn" id="quickAddPhaseBtn" style="padding:7px 12px;font-size:12px;border-radius:999px;" title="Add new phase">+ Phase</button>
+            <button type="button" class="btn" id="quickAddPhaseBtn" style="padding:7px 12px;font-size:12px;border-radius:999px;" title="Add new phase">+ Phase</button>
           </div>
         </div>
 
@@ -560,7 +535,7 @@
               <div id="top3List"></div>
               <div class="row-form">
                 <input type="text" id="top3Input" placeholder="Add a top priority for today..." style="flex:1;min-width:220px;" />
-                <button class="btn primary" id="top3Add">Add</button>
+                <button type="button" class="btn primary" id="top3Add">Add</button>
               </div>
             </div>
           </div>
@@ -570,7 +545,7 @@
         <section class="view" id="view-habits">
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
-              <div class="hero-title">Discipline & Habits</div>
+              <div class="hero-title">Discipline &amp; Habits</div>
               <div class="hero-sub">Daily check-ins, streaks, and 7-day consistency dots.</div>
             </div>
           </div>
@@ -583,7 +558,7 @@
               <option value="Fitness">Fitness</option>
               <option value="Glow-Up">Glow-Up</option>
             </select>
-            <button class="btn primary" id="habitAdd">+ Add Habit</button>
+            <button type="button" class="btn primary" id="habitAdd">+ Add Habit</button>
           </div>
 
           <div class="habits-grid-2x2" id="habitsGroupedGrid"></div>
@@ -593,7 +568,7 @@
         <section class="view" id="view-glowup">
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
-              <div class="hero-title">Exercise & Glow-Up</div>
+              <div class="hero-title">Exercise &amp; Glow-Up</div>
               <div class="hero-sub">Workout split, grooming checklist, and body log.</div>
             </div>
           </div>
@@ -628,7 +603,7 @@
             <div class="body-log-row">
               <input type="text" id="bodyWeight" placeholder="Metric (e.g. 67.5 kg)" style="width:200px;" />
               <input type="text" id="bodyNote" placeholder="Note (skin, posture, energy)" style="flex:1;min-width:220px;" />
-              <button class="btn emerald" id="bodyAdd">+ Log</button>
+              <button type="button" class="btn emerald" id="bodyAdd">+ Log</button>
             </div>
             <div id="bodyLogList"></div>
           </div>
@@ -646,8 +621,8 @@
               <div class="meta" id="sessionStartInfo" style="margin-top:6px;">Not running</div>
               <div class="row-form" style="margin-top:14px;">
                 <select id="sessionSubject" style="flex:1;min-width:200px;"></select>
-                <button class="btn emerald" id="startSessionBtn">Start Session</button>
-                <button class="btn warn" id="stopSessionBtn" disabled>Stop & Save</button>
+                <button type="button" class="btn emerald" id="startSessionBtn">Start Session</button>
+                <button type="button" class="btn warn" id="stopSessionBtn" disabled>Stop &amp; Save</button>
               </div>
             </div>
 
@@ -656,7 +631,7 @@
                 <div class="section-title">Focus Cards</div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <span class="badge" id="studyPhaseLabel">Phase 1: Studies</span>
-                  <button class="btn" id="editSubjectsBtn" style="padding:5px 10px;font-size:11.5px;">Edit</button>
+                  <button type="button" class="btn" id="editSubjectsBtn" style="padding:5px 10px;font-size:11.5px;">Edit</button>
                 </div>
               </div>
               <div id="subjectsGrid"></div>
@@ -680,7 +655,7 @@
             </div>
             <div class="card glass">
               <div class="section-head">
-                <div class="section-title">Weekly Totals & Monthly Avg / Day</div>
+                <div class="section-title">Weekly Totals &amp; Monthly Avg / Day</div>
               </div>
               <div id="historyWeekly"></div>
               <div style="height:10px;"></div>
@@ -728,12 +703,12 @@
             <div class="section-head">
               <div class="section-title">Leaderboard</div>
               <div style="display:flex;align-items:center;gap:8px;">
-                <button class="btn" id="mpRefreshBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
+                <button type="button" class="btn" id="mpRefreshBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
                 <span class="badge" id="mpPlayersCount">1 player</span>
               </div>
             </div>
             <div id="mpLeaderboard"></div>
-            <div class="meta" style="margin-top:10px;">Everyone who opens this planner and enters their name joins the live Supabase leaderboard automatically.</div>
+            <div class="meta" id="mpSyncStatus" style="margin-top:10px;">Everyone who opens this planner and enters their name joins the live Supabase leaderboard automatically.</div>
           </div>
         </section>
 
@@ -741,26 +716,26 @@
         <section class="view" id="view-settings">
           <div class="card glass">
             <div class="section-head">
-              <div class="section-title">Profile & Milestones</div>
+              <div class="section-title">Profile &amp; Milestones</div>
             </div>
             <div class="row-form" style="margin-top:0;">
               <input type="text" id="cfgName" placeholder="Your name" />
               <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="Daily study goal (hrs)" />
               <input type="date" id="cfgUpcomingExam" title="Upcoming Exam Date" />
-              <button class="btn primary" id="cfgSave">Save Settings</button>
+              <button type="button" class="btn primary" id="cfgSave">Save Settings</button>
             </div>
           </div>
 
           <div class="card glass">
             <div class="section-head">
-              <div class="section-title">Exam Schemes & Dates</div>
+              <div class="section-title">Exam Schemes &amp; Dates</div>
               <span class="badge" id="schemesCountBadge">0 schemes</span>
             </div>
             <div class="meta" style="margin-bottom:8px;">Add custom exam schemes and dates — they automatically appear as countdown cards on your Dashboard.</div>
             <div class="row-form" style="margin-top:0;margin-bottom:12px;">
               <input type="text" id="schemeName" placeholder="Scheme name (e.g. Midterm, Boards, Mock 1)" style="flex:1;min-width:200px;" />
               <input type="date" id="schemeDate" />
-              <button class="btn emerald" id="schemeAdd">+ Add Scheme</button>
+              <button type="button" class="btn emerald" id="schemeAdd">+ Add Scheme</button>
             </div>
             <div id="schemesList"></div>
           </div>
@@ -770,24 +745,24 @@
               <div class="section-title">Phases Manager</div>
               <span class="badge" id="phasesCountBadge">2 phases</span>
             </div>
-            <div class="meta" style="margin-bottom:8px;">Rename existing phases, add new phases, or remove extra ones (each phase keeps its own study dropdown & focus cards).</div>
+            <div class="meta" style="margin-bottom:8px;">Rename existing phases, add new phases, or remove extra ones (each phase keeps its own study dropdown &amp; focus cards).</div>
             <div class="row-form" style="margin-top:0;margin-bottom:12px;">
               <input type="text" id="newPhaseName" placeholder="New phase name (e.g. Phase 3: University)" style="flex:1;min-width:220px;" />
-              <button class="btn emerald" id="addPhaseBtn">+ Add Phase</button>
+              <button type="button" class="btn emerald" id="addPhaseBtn">+ Add Phase</button>
             </div>
             <div id="phasesList"></div>
           </div>
 
           <div class="card glass">
             <div class="section-head">
-              <div class="section-title">Backup & Clean-Slate Controls</div>
+              <div class="section-title">Backup &amp; Clean-Slate Controls</div>
             </div>
             <div class="row-form">
-              <button class="btn" id="exportJson">Export JSON Backup</button>
-              <button class="btn" id="importJsonBtn">Import JSON</button>
+              <button type="button" class="btn" id="exportJson">Export JSON Backup</button>
+              <button type="button" class="btn" id="importJsonBtn">Import JSON</button>
               <input type="file" id="importFile" accept="application/json" style="display:none;" />
-              <button class="btn warn" id="resetRecordsBtn">Reset Records Only (Keep Setup)</button>
-              <button class="btn danger" id="resetAllBtn">Factory Reset Everything</button>
+              <button type="button" class="btn warn" id="resetRecordsBtn">Reset Records Only (Keep Setup)</button>
+              <button type="button" class="btn danger" id="resetAllBtn">Factory Reset Everything</button>
             </div>
           </div>
         </section>
@@ -795,21 +770,24 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <div id="nameModal" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(4,8,20,0.78);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
+  <!-- One-time Name Onboarding Modal -->
+  <div id="nameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
     <div class="card glass" style="max-width:420px;width:100%;margin:0;padding:24px;">
-      <div class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
+      <div id="nameModalTitle" class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
       <div class="meta" style="margin-bottom:14px;">Enter your name once to set up your profile and automatically join the Multiplayer Leaderboard.</div>
       <div class="row-form" style="margin-top:0;">
         <input type="text" id="joinNameInput" placeholder="Your name..." style="flex:1;min-width:180px;" />
-        <button class="btn emerald" id="joinNameBtn">Join Leaderboard</button>
+        <button type="button" class="btn emerald" id="joinNameBtn">Join Leaderboard</button>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
+      "use strict";
+
       const STORAGE_KEY = "life_planner_2027_v8";
       const SUPABASE_URL = "https://pmiconvxjfkwgyjegivq.supabase.co";
       const SUPABASE_KEY = "sb_publishable__p_TjQZuHZRg8rZd4dpxAQ_uqshFWwE";
@@ -819,11 +797,12 @@
         if (window.supabase && typeof window.supabase.createClient === "function") {
           sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         }
-      } catch (e) {
-        console.error("Supabase init failed:", e);
+      } catch (err) {
+        console.error("Supabase init failed:", err);
       }
 
       let remoteLeaderboard = [];
+      let supabaseOnline = false;
 
       const PHASE_1_SUBJECTS = [
         "Standard Mathematics",
@@ -953,18 +932,6 @@
         return cleaned.length ? cleaned : defaultPhases(p1Subjects, p2Subjects);
       }
 
-      function getCurrentPhase() {
-        const phases = Array.isArray(state.phases) && state.phases.length
-          ? state.phases
-          : defaultPhases(state.phase1Subjects, state.phase2Subjects);
-        return phases.find(p => String(p.id) === String(state.phase)) || phases[0];
-      }
-
-      function getActiveSubjects() {
-        const cur = getCurrentPhase();
-        return normalizeSubjects(cur.subjects, ["General Study"]);
-      }
-
       function migrateProfile(rawProfile) {
         const base = { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" };
         const p = Object.assign(base, rawProfile || {});
@@ -986,6 +953,7 @@
 
       function defaultState() {
         return {
+          activeTab: "dashboard",
           theme: "dark",
           phase: 1,
           phases: defaultPhases(PHASE_1_SUBJECTS, PHASE_2_SUBJECTS),
@@ -1021,35 +989,6 @@
         };
       }
 
-      function getLevelInfo(totalXp) {
-        totalXp = Math.max(0, Math.floor(totalXp || 0));
-        let level = 1;
-        let threshold = 50;
-        let remaining = totalXp;
-        while (remaining >= threshold) {
-          remaining -= threshold;
-          level += 1;
-          threshold *= 3;
-        }
-        return {
-          level,
-          currentXp: remaining,
-          neededXp: threshold,
-          totalXp,
-          pct: Math.min(100, Math.round((remaining / threshold) * 100))
-        };
-      }
-
-      function getMyTotalXp() {
-        let totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0);
-        if (state.activeSession) {
-          totalSec += Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
-        }
-        return Math.floor(totalSec / 60);
-      }
-
-      let state = loadState();
-
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1057,6 +996,8 @@
           const parsed = JSON.parse(raw);
           const base = defaultState();
           const merged = Object.assign(base, parsed);
+          const validTabs = ["dashboard", "habits", "glowup", "studies", "multiplayer", "settings"];
+          merged.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "dashboard";
           merged.profile = migrateProfile(parsed.profile);
           merged.schemes = Array.isArray(parsed.schemes)
             ? parsed.schemes.filter(s => s && s.name && s.date).map((s, idx) => ({
@@ -1087,10 +1028,78 @@
         }
       }
 
+      let state = loadState();
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {}
+      }
+
+      function getCurrentPhase() {
+        const phases = Array.isArray(state.phases) && state.phases.length
+          ? state.phases
+          : defaultPhases(state.phase1Subjects, state.phase2Subjects);
+        return phases.find(p => String(p.id) === String(state.phase)) || phases[0];
+      }
+
+      function getActiveSubjects() {
+        return normalizeSubjects(getCurrentPhase().subjects, ["General Study"]);
+      }
+
+      function getLevelInfo(totalXp) {
+        totalXp = Math.max(0, Math.floor(totalXp || 0));
+        let level = 1;
+        let threshold = 50;
+        let remaining = totalXp;
+        while (remaining >= threshold) {
+          remaining -= threshold;
+          level += 1;
+          threshold *= 3;
+        }
+        return {
+          level,
+          currentXp: remaining,
+          neededXp: threshold,
+          totalXp,
+          pct: Math.min(100, Math.round((remaining / threshold) * 100))
+        };
+      }
+
+      function getMyTotalXp() {
+        let totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0);
+        if (state.activeSession) {
+          totalSec += Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
+        }
+        return Math.floor(totalSec / 60);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+      }
+
+      function esc(str) {
+        return String(str || "").replace(/[&<>"']/g, c => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function setActiveTab(tab) {
+        const validTabs = ["dashboard", "habits", "glowup", "studies", "multiplayer", "settings"];
+        const nextTab = validTabs.includes(tab) ? tab : "dashboard";
+        state.activeTab = nextTab;
+        document.querySelectorAll("#nav .nav-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === nextTab);
+        });
+        document.querySelectorAll(".view").forEach(view => {
+          view.classList.toggle("active", view.id === "view-" + nextTab);
+        });
+        saveState();
       }
 
       async function syncMyScoreToSupabase() {
@@ -1103,9 +1112,15 @@
           const { error } = await sb
             .from("leaderboard")
             .upsert({ username, xp, level }, { onConflict: "username" });
-          if (error) console.error("Supabase sync error:", error);
-        } catch (e) {
-          console.error("Supabase sync exception:", e);
+          if (error) {
+            supabaseOnline = false;
+            console.warn("Supabase sync error:", error.message);
+          } else {
+            supabaseOnline = true;
+          }
+        } catch (err) {
+          supabaseOnline = false;
+          console.warn("Supabase sync exception:", err);
         }
       }
 
@@ -1117,22 +1132,19 @@
             .select("username, xp, level")
             .order("xp", { ascending: false });
           if (error) {
-            console.error("Supabase fetch error:", error);
+            supabaseOnline = false;
+            console.warn("Supabase fetch error:", error.message);
+            renderAll();
             return;
           }
+          supabaseOnline = true;
           remoteLeaderboard = Array.isArray(data) ? data : [];
           renderAll();
-        } catch (e) {
-          console.error("Supabase fetch exception:", e);
+        } catch (err) {
+          supabaseOnline = false;
+          console.warn("Supabase fetch exception:", err);
+          renderAll();
         }
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
       }
 
       function checkMidnightRollover() {
@@ -1223,7 +1235,7 @@
         document.getElementById("studyPhaseLabel").textContent = phaseLabel;
 
         document.getElementById("phaseSwitch").innerHTML = phases.map(p => `
-          <button data-phase="${esc(p.id)}" class="${String(p.id) === String(currentPhase.id) ? "active" : ""}">${esc(p.name)}</button>
+          <button type="button" data-phase="${esc(p.id)}" class="${String(p.id) === String(currentPhase.id) ? "active" : ""}">${esc(p.name)}</button>
         `).join("");
 
         const todaySec = getSecondsForDate(tKey);
@@ -1270,7 +1282,7 @@
               <input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" />
               <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
             </div>
-            <button class="habit-del-btn" data-del-top3="${i}">×</button>
+            <button type="button" class="habit-del-btn" data-del-top3="${i}">×</button>
           </div>
         `).join("") : `<div class="empty-box">No priorities set yet. Add your Top 3 for today.</div>`;
 
@@ -1291,7 +1303,7 @@
                       ${(h.history || [0,0,0,0,0,0,0]).map(v => `<span class="dot-7 ${v ? "on" : ""}"></span>`).join("")}
                     </div>
                     <span class="habit-streak">${h.streak || 0}d</span>
-                    <button class="habit-del-btn" data-del-habit="${h.id}" title="Remove">×</button>
+                    <button type="button" class="habit-del-btn" data-del-habit="${h.id}" title="Remove">×</button>
                   </div>
                 </div>
               `).join("") : `<div class="empty-box">No ${pillar} habits yet.</div>`}
@@ -1302,7 +1314,7 @@
         const selectedDay = state.selectedWorkoutDay || "Mon";
         const splitList = normalizeWorkoutSplit(state.workoutSplit);
         document.getElementById("workoutDayPills").innerHTML = splitList.map(w => `
-          <button class="day-pill ${w.day === selectedDay ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>
+          <button type="button" class="day-pill ${w.day === selectedDay ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>
         `).join("");
         const currentWorkout = splitList.find(w => w.day === selectedDay) || splitList[0];
         const isWorkoutDone = Boolean(state.workoutDone && state.workoutDone[currentWorkout.day]);
@@ -1312,11 +1324,11 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div class="workout-detail-title" style="margin:0;">Editing ${currentWorkout.day}</div>
               <div class="workout-edit-actions">
-                <button class="btn emerald" data-save-workout="${currentWorkout.day}">Save</button>
-                <button class="btn" data-cancel-workout="1">Cancel</button>
+                <button type="button" class="btn emerald" data-save-workout="${currentWorkout.day}">Save</button>
+                <button type="button" class="btn" data-cancel-workout="1">Cancel</button>
               </div>
             </div>
-            <input type="text" id="editWorkoutFocus" value="${esc(currentWorkout.focus)}" placeholder="Workout focus (e.g. Push — Chest, Shoulders, Triceps)" style="width:100%;" />
+            <input type="text" id="editWorkoutFocus" value="${esc(currentWorkout.focus)}" placeholder="Workout focus" style="width:100%;" />
             <textarea id="editWorkoutExercises" class="workout-edit-textarea" placeholder="One exercise per line...">${esc(currentWorkout.exercises.join("\n"))}</textarea>
             <div class="meta">One exercise per line. Changes are saved locally in <code>life_planner_2027_v8</code>.</div>
           </div>
@@ -1329,8 +1341,8 @@
               </ul>
             </div>
             <div class="workout-edit-actions">
-              <button class="btn" data-edit-workout="${currentWorkout.day}">Edit</button>
-              <button class="btn ${isWorkoutDone ? "emerald" : ""}" data-toggle-workout="${currentWorkout.day}">
+              <button type="button" class="btn" data-edit-workout="${currentWorkout.day}">Edit</button>
+              <button type="button" class="btn ${isWorkoutDone ? "emerald" : ""}" data-toggle-workout="${currentWorkout.day}">
                 ${isWorkoutDone ? "Completed ✓" : "Mark Complete"}
               </button>
             </div>
@@ -1349,7 +1361,7 @@
                   <div class="list-title">${esc(b.weight || "Entry")}</div>
                   <div class="meta">${esc(b.date)}${b.note ? ` · ${esc(b.note)}` : ""}</div>
                 </div>
-                <button class="habit-del-btn" data-del-body="${i}" title="Delete entry">×</button>
+                <button type="button" class="habit-del-btn" data-del-body="${i}" title="Delete entry">×</button>
               </div>
             `).join("")}
           </div>
@@ -1368,11 +1380,11 @@
 
         document.getElementById("subjectsGrid").innerHTML = state.editingSubjects ? `
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <div class="meta">Edit <strong>${esc(phaseLabel)}</strong> dropdown & focus cards (one item per line):</div>
+            <div class="meta">Edit <strong>${esc(phaseLabel)}</strong> dropdown &amp; focus cards (one item per line):</div>
             <textarea id="editSubjectsTextarea" class="workout-edit-textarea" style="margin-top:0;min-height:132px;" placeholder="Add subjects for this phase (one per line)...">${esc(subjects.join("\n"))}</textarea>
             <div style="display:flex;gap:8px;justify-content:flex-end;">
-              <button class="btn" id="cancelSubjectsBtn">Cancel</button>
-              <button class="btn emerald" id="saveSubjectsBtn">Save List</button>
+              <button type="button" class="btn" id="cancelSubjectsBtn">Cancel</button>
+              <button type="button" class="btn emerald" id="saveSubjectsBtn">Save List</button>
             </div>
           </div>
         ` : (subjects.length ? subjects.map(sub => {
@@ -1452,7 +1464,7 @@
               <span class="list-title">${esc(s.name)}</span>
               <div class="meta">${esc(s.date)} · ${daysUntil(s.date)}</div>
             </div>
-            <button class="habit-del-btn" data-del-scheme="${esc(s.id)}" title="Remove scheme">×</button>
+            <button type="button" class="habit-del-btn" data-del-scheme="${esc(s.id)}" title="Remove scheme">×</button>
           </div>
         `).join("") : `<div class="empty-box">No custom exam schemes added yet.</div>`;
 
@@ -1461,18 +1473,18 @@
           <div class="list-item" style="flex-wrap:wrap;">
             <input type="text" data-rename-phase="${esc(p.id)}" value="${esc(p.name)}" style="flex:1;min-width:180px;" />
             <div style="display:flex;align-items:center;gap:6px;">
-              <button class="btn emerald" data-save-phase="${esc(p.id)}" style="padding:6px 10px;font-size:11.5px;">Save</button>
-              <button class="habit-del-btn" data-del-phase="${esc(p.id)}" title="Remove phase" ${phases.length <= 1 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ""}>×</button>
+              <button type="button" class="btn emerald" data-save-phase="${esc(p.id)}" style="padding:6px 10px;font-size:11.5px;">Save</button>
+              <button type="button" class="habit-del-btn" data-del-phase="${esc(p.id)}" title="Remove phase" ${phases.length <= 1 ? "disabled" : ""}>×</button>
             </div>
           </div>
         `).join("");
 
-        // Multiplayer Leaderboard & Levels (Live Supabase Sync)
+        // Multiplayer Leaderboard & Levels
         const myXp = getMyTotalXp();
         const myInfo = getLevelInfo(myXp);
         const myName = (state.profile.name || "Champ").trim();
         const others = remoteLeaderboard
-          .filter(r => r.username && r.username.trim().toLowerCase() !== myName.toLowerCase())
+          .filter(r => r && r.username && r.username.trim().toLowerCase() !== myName.toLowerCase())
           .map((r, i) => ({
             id: "sb_" + i,
             name: r.username,
@@ -1494,6 +1506,9 @@
         document.getElementById("mpNextLevelMeta").textContent =
           `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold).`;
         document.getElementById("mpPlayersCount").textContent = `${board.length} ${board.length === 1 ? "player" : "players"}`;
+        document.getElementById("mpSyncStatus").textContent = supabaseOnline
+          ? "Connected to Supabase live leaderboard."
+          : "Local fallback active (Supabase offline or RLS pending).";
 
         document.getElementById("mpLeaderboard").innerHTML = board.map((p, idx) => {
           const info = getLevelInfo(p.xp);
@@ -1533,16 +1548,12 @@
         }
       }
 
-      function esc(str) {
-        return String(str || "").replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[c]));
-      }
-
+      // Guaranteed top-level navigation delegation
       document.getElementById("nav").addEventListener("click", e => {
-        const btn = e.target.closest(".nav-btn");
+        const btn = e.target.closest(".nav-btn[data-tab]");
         if (!btn) return;
-        const tab = btn.dataset.tab;
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+        e.preventDefault();
+        setActiveTab(btn.dataset.tab);
       });
 
       document.getElementById("phaseSwitch").addEventListener("click", e => {
@@ -1638,13 +1649,18 @@
         showToast("Scheme added");
       });
 
+      function closeNameModal() {
+        const modal = document.getElementById("nameModal");
+        modal.classList.remove("open");
+      }
+
       document.getElementById("joinNameBtn").addEventListener("click", () => {
         const inp = document.getElementById("joinNameInput");
         const name = inp.value.trim();
         if (!name) return showToast("Please enter your name");
         state.profile.name = name;
         state.onboarded = true;
-        document.getElementById("nameModal").style.display = "none";
+        closeNameModal();
         saveState();
         syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         renderAll();
@@ -1679,7 +1695,7 @@
 
       document.addEventListener("click", e => {
         const b = e.target.closest("button");
-        if (!b) return;
+        if (!b || b.closest("#nav")) return;
         if (b.id === "cancelSubjectsBtn") {
           state.editingSubjects = false;
         } else if (b.id === "saveSubjectsBtn") {
@@ -1719,12 +1735,11 @@
           const focusVal = focusEl ? focusEl.value.trim() : "";
           const exLines = exEl ? exEl.value.split("\n").map(line => line.trim()).filter(Boolean) : [];
           if (!focusVal) return showToast("Enter a workout focus title");
-          const nextSplit = normalizeWorkoutSplit(state.workoutSplit).map(item =>
+          state.workoutSplit = normalizeWorkoutSplit(state.workoutSplit).map(item =>
             item.day === d
               ? { day: d, focus: focusVal, exercises: exLines.length ? exLines : item.exercises }
               : item
           );
-          state.workoutSplit = nextSplit;
           state.editingWorkoutDay = null;
           showToast(`${d} workout updated`);
         } else if (b.dataset.toggleWorkout) {
@@ -1829,6 +1844,7 @@
             state.phase = state.phases[0].id;
           }
           saveState();
+          setActiveTab(state.activeTab);
           syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
           renderAll();
           showToast("Backup imported");
@@ -1839,10 +1855,12 @@
 
       document.getElementById("resetRecordsBtn").addEventListener("click", () => {
         const keep = {
+          activeTab: state.activeTab,
           theme: state.theme,
           phase: state.phase,
           phases: normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects),
           profile: state.profile,
+          onboarded: state.onboarded,
           schemes: state.schemes || [],
           habits: state.habits.map(h => ({ ...h, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] })),
           workoutDone: { Mon: false, Tue: false, Wed: false, Thu: false, Fri: false, Sat: false, Sun: false },
@@ -1863,6 +1881,7 @@
       document.getElementById("resetAllBtn").addEventListener("click", () => {
         state = defaultState();
         saveState();
+        setActiveTab("dashboard");
         renderAll();
         showToast("Factory reset complete");
       });
@@ -1872,52 +1891,14 @@
         if (state.activeSession) updateTimerUI();
       }, 1000);
 
-      (function initMagneticBoxes() {
-        const SELECTOR = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
-        let activeBox = null;
-
-        function resetBox(el) {
-          if (!el) return;
-          el.style.setProperty("--mx", "0px");
-          el.style.setProperty("--my", "0px");
-          el.style.setProperty("--ms", "1");
-          el.style.setProperty("--glow", "0");
-        }
-
-        document.addEventListener("pointermove", e => {
-          const box = e.target.closest(SELECTOR);
-          if (box !== activeBox) {
-            resetBox(activeBox);
-            activeBox = box;
-          }
-          if (!box) return;
-          const rect = box.getBoundingClientRect();
-          const relX = e.clientX - rect.left;
-          const relY = e.clientY - rect.top;
-          const nx = (relX / rect.width) - 0.5;
-          const ny = (relY / rect.height) - 0.5;
-          const maxShift = box.classList.contains("cd-box") ? 10 : 6;
-          box.style.setProperty("--mx", `${(nx * maxShift).toFixed(2)}px`);
-          box.style.setProperty("--my", `${(ny * maxShift).toFixed(2)}px`);
-          box.style.setProperty("--ms", box.classList.contains("cd-box") ? "1.022" : "1.01");
-          box.style.setProperty("--px", `${relX.toFixed(1)}px`);
-          box.style.setProperty("--py", `${relY.toFixed(1)}px`);
-          box.style.setProperty("--glow", "1");
-        });
-
-        document.addEventListener("pointerleave", () => {
-          resetBox(activeBox);
-          activeBox = null;
-        });
-      })();
-
+      setActiveTab(state.activeTab);
       renderAll();
       syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
       setInterval(fetchRemoteLeaderboard, 30000);
 
       if (!state.onboarded) {
         const modal = document.getElementById("nameModal");
-        modal.style.display = "flex";
+        modal.classList.add("open");
         setTimeout(() => document.getElementById("joinNameInput").focus(), 50);
       }
     })();
