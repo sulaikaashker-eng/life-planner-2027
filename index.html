@@ -869,6 +869,23 @@
       let presenceChannel = null;
       let supabaseOnline = false;
       let lastSupabaseSyncTs = 0;
+      let realtimeBlocked = false;
+
+      function canUseRealtimeWebSockets() {
+        if (realtimeBlocked) return false;
+        if (typeof window.WebSocket !== "function") return false;
+        try {
+          if (window.self !== window.top) {
+            const proto = window.location && window.location.protocol;
+            if (proto === "about:" || proto === "data:" || proto === "blob:") {
+              return false;
+            }
+          }
+        } catch (_err) {
+          return false;
+        }
+        return true;
+      }
 
       const PHASE_1_SUBJECTS = [
         "Standard Mathematics",
@@ -1182,7 +1199,7 @@
       }
 
       async function trackMyPresence() {
-        if (!presenceChannel || !state.onboarded || !state.profile.name) return;
+        if (realtimeBlocked || !presenceChannel || !state.onboarded || !state.profile.name) return;
         const username = state.profile.name.trim();
         if (!username) return;
         try {
@@ -1191,12 +1208,20 @@
             online_at: new Date().toISOString()
           });
         } catch (err) {
+          const msg = String((err && err.message) || err || "");
+          if (msg.toLowerCase().includes("websocket") || msg.toLowerCase().includes("security")) {
+            realtimeBlocked = true;
+          }
           console.warn("Presence track error:", err);
         }
       }
 
       function initPresence() {
         if (!sb || presenceChannel || typeof sb.channel !== "function") return;
+        if (!canUseRealtimeWebSockets()) {
+          realtimeBlocked = true;
+          return;
+        }
         try {
           presenceChannel = sb.channel("lockin-leaderboard-presence", {
             config: { presence: { key: "user" } }
@@ -1223,9 +1248,12 @@
             .subscribe(async status => {
               if (status === "SUBSCRIBED") {
                 await trackMyPresence();
+              } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                realtimeBlocked = true;
               }
             });
         } catch (err) {
+          realtimeBlocked = true;
           console.warn("Presence init error:", err);
         }
       }
@@ -1666,7 +1694,9 @@
           `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold) · Breakdown: ${studyXpTotal} study XP + ${habitXpTotal} habit XP.`;
         document.getElementById("mpPlayersCount").textContent = `${board.length} ${board.length === 1 ? "player" : "players"}`;
         document.getElementById("mpSyncStatus").textContent = supabaseOnline
-          ? "Connected to Supabase leaderboard · Green = online (Presence / 60s heartbeat), Grey = offline."
+          ? (realtimeBlocked
+              ? "Connected to Supabase leaderboard · Green = online (60s heartbeat, WebSocket disabled in Canvas), Grey = offline."
+              : "Connected to Supabase leaderboard · Green = online (Presence / 60s heartbeat), Grey = offline.")
           : "Local fallback active (offline players stay listed; check Supabase table/RLS if remote sync fails).";
 
         document.getElementById("mpLeaderboard").innerHTML = board.map((p, idx) => {
