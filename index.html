@@ -30,7 +30,7 @@
     html[data-theme="light"] {
       --bg-canvas: #e9effc;
       --glass-bg: rgba(255, 255, 255, 0.72);
-      --glass-bg-strong: rgba(255, 255, 255, 0.9);
+      --glass-bg-strong: rgba(255, 255, 255, 0.92);
       --glass-border: rgba(15, 23, 42, 0.12);
       --glass-highlight: rgba(255, 255, 255, 0.75);
       --text-primary: #0f172a;
@@ -282,6 +282,21 @@
     .list-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .list-title { font-size: 13px; font-weight: 600; word-break: break-word; }
     .list-title.done { text-decoration: line-through; opacity: 0.6; }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .status-dot.online {
+      background: #10b981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    }
+    .status-dot.offline {
+      background: #64748b;
+    }
 
     input[type="text"], input[type="number"], input[type="date"], select, textarea {
       background: rgba(9, 17, 34, 0.78);
@@ -708,7 +723,7 @@
               </div>
             </div>
             <div id="mpLeaderboard"></div>
-            <div class="meta" id="mpSyncStatus" style="margin-top:10px;">Everyone who opens this planner and enters their name joins the live Supabase leaderboard automatically.</div>
+            <div class="meta" id="mpSyncStatus" style="margin-top:10px;">Everyone who joins stays on the leaderboard even when offline. Green dot = online, grey dot = offline.</div>
           </div>
         </section>
 
@@ -772,7 +787,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- One-time Name Onboarding Modal -->
+  <!-- Non-blocking One-time Name Onboarding Modal -->
   <div id="nameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
     <div class="card glass" style="max-width:420px;width:100%;margin:0;padding:24px;">
       <div id="nameModalTitle" class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
@@ -791,6 +806,7 @@
       const STORAGE_KEY = "life_planner_2027_v8";
       const SUPABASE_URL = "https://pmiconvxjfkwgyjegivq.supabase.co";
       const SUPABASE_KEY = "sb_publishable__p_TjQZuHZRg8rZd4dpxAQ_uqshFWwE";
+      const ONLINE_WINDOW_MS = 60000;
 
       let sb = null;
       try {
@@ -798,10 +814,12 @@
           sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         }
       } catch (err) {
-        console.error("Supabase init failed:", err);
+        console.warn("Supabase init failed:", err);
       }
 
       let remoteLeaderboard = [];
+      let presenceOnlineUsers = new Set();
+      let presenceChannel = null;
       let supabaseOnline = false;
 
       const PHASE_1_SUBJECTS = [
@@ -1102,22 +1120,92 @@
         saveState();
       }
 
+      function isPlayerOnline(username, lastSeenIso) {
+        const key = String(username || "").trim().toLowerCase();
+        if (!key) return false;
+        if (presenceOnlineUsers.has(key)) return true;
+        if (lastSeenIso) {
+          const ts = Date.parse(lastSeenIso);
+          if (!Number.isNaN(ts) && (Date.now() - ts) <= ONLINE_WINDOW_MS) return true;
+        }
+        return false;
+      }
+
+      async function trackMyPresence() {
+        if (!presenceChannel || !state.onboarded || !state.profile.name) return;
+        const username = state.profile.name.trim();
+        if (!username) return;
+        try {
+          await presenceChannel.track({
+            username,
+            online_at: new Date().toISOString()
+          });
+        } catch (err) {
+          console.warn("Presence track error:", err);
+        }
+      }
+
+      function initPresence() {
+        if (!sb || presenceChannel || typeof sb.channel !== "function") return;
+        try {
+          presenceChannel = sb.channel("lockin-leaderboard-presence", {
+            config: { presence: { key: "user" } }
+          });
+
+          const syncPresence = () => {
+            const pState = presenceChannel.presenceState();
+            const nextSet = new Set();
+            Object.values(pState || {}).forEach(entries => {
+              (entries || []).forEach(entry => {
+                if (entry && entry.username) {
+                  nextSet.add(String(entry.username).trim().toLowerCase());
+                }
+              });
+            });
+            presenceOnlineUsers = nextSet;
+            renderAll();
+          };
+
+          presenceChannel
+            .on("presence", { event: "sync" }, syncPresence)
+            .on("presence", { event: "join" }, syncPresence)
+            .on("presence", { event: "leave" }, syncPresence)
+            .subscribe(async status => {
+              if (status === "SUBSCRIBED") {
+                await trackMyPresence();
+              }
+            });
+        } catch (err) {
+          console.warn("Presence init error:", err);
+        }
+      }
+
       async function syncMyScoreToSupabase() {
         if (!sb || !state.onboarded || !state.profile.name) return;
         const username = state.profile.name.trim();
         if (!username) return;
         const xp = getMyTotalXp();
         const level = getLevelInfo(xp).level;
+        const last_seen = new Date().toISOString();
         try {
           const { error } = await sb
             .from("leaderboard")
-            .upsert({ username, xp, level }, { onConflict: "username" });
+            .upsert({ username, xp, level, last_seen }, { onConflict: "username" });
           if (error) {
-            supabaseOnline = false;
-            console.warn("Supabase sync error:", error.message);
+            // Fallback if table has not added last_seen yet
+            const fallback = await sb
+              .from("leaderboard")
+              .upsert({ username, xp, level }, { onConflict: "username" });
+            if (fallback.error) {
+              supabaseOnline = false;
+              console.warn("Supabase sync error:", fallback.error.message);
+            } else {
+              supabaseOnline = true;
+            }
           } else {
             supabaseOnline = true;
           }
+          await trackMyPresence();
         } catch (err) {
           supabaseOnline = false;
           console.warn("Supabase sync exception:", err);
@@ -1127,18 +1215,24 @@
       async function fetchRemoteLeaderboard() {
         if (!sb) return;
         try {
-          const { data, error } = await sb
+          let res = await sb
             .from("leaderboard")
-            .select("username, xp, level")
+            .select("username, xp, level, last_seen")
             .order("xp", { ascending: false });
-          if (error) {
+          if (res.error) {
+            res = await sb
+              .from("leaderboard")
+              .select("username, xp, level")
+              .order("xp", { ascending: false });
+          }
+          if (res.error) {
             supabaseOnline = false;
-            console.warn("Supabase fetch error:", error.message);
+            console.warn("Supabase fetch error:", res.error.message);
             renderAll();
             return;
           }
           supabaseOnline = true;
-          remoteLeaderboard = Array.isArray(data) ? data : [];
+          remoteLeaderboard = Array.isArray(res.data) ? res.data : [];
           renderAll();
         } catch (err) {
           supabaseOnline = false;
@@ -1479,7 +1573,7 @@
           </div>
         `).join("");
 
-        // Multiplayer Leaderboard & Levels
+        // Multiplayer Leaderboard & Levels (keeps offline players, green/grey presence dots)
         const myXp = getMyTotalXp();
         const myInfo = getLevelInfo(myXp);
         const myName = (state.profile.name || "Champ").trim();
@@ -1489,11 +1583,12 @@
             id: "sb_" + i,
             name: r.username,
             xp: Math.max(0, Math.floor(r.xp || 0)),
+            lastSeen: r.last_seen || null,
             isMe: false
           }));
         const board = [
-          { id: "me", name: `${myName} (You)`, xp: myXp, isMe: true },
-          ...others
+          { id: "me", name: `${myName} (You)`, rawName: myName, xp: myXp, lastSeen: new Date().toISOString(), isMe: true },
+          ...others.map(o => ({ ...o, rawName: o.name }))
         ].sort((a, b) => b.xp - a.xp);
         const myRank = board.findIndex(p => p.isMe) + 1;
 
@@ -1507,19 +1602,25 @@
           `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold).`;
         document.getElementById("mpPlayersCount").textContent = `${board.length} ${board.length === 1 ? "player" : "players"}`;
         document.getElementById("mpSyncStatus").textContent = supabaseOnline
-          ? "Connected to Supabase live leaderboard."
-          : "Local fallback active (Supabase offline or RLS pending).";
+          ? "Connected to Supabase leaderboard · Green = online (Presence / 60s heartbeat), Grey = offline."
+          : "Local fallback active (offline players stay listed; check Supabase table/RLS if remote sync fails).";
 
         document.getElementById("mpLeaderboard").innerHTML = board.map((p, idx) => {
           const info = getLevelInfo(p.xp);
           const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+          const online = p.isMe ? true : isPlayerOnline(p.rawName, p.lastSeen);
+          const dotClass = online ? "online" : "offline";
+          const statusText = online ? "Online" : "Offline";
           return `
             <div class="list-item" style="${p.isMe ? "border-color:rgba(129,140,248,0.55);background:rgba(99,102,241,0.14);" : ""}">
               <div class="list-left">
                 <strong style="min-width:30px;">${medal}</strong>
                 <div>
-                  <div class="list-title">${esc(p.name)}</div>
-                  <div class="meta">Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
+                  <div class="list-title" style="display:flex;align-items:center;gap:7px;">
+                    <span>${esc(p.name)}</span>
+                    <span class="status-dot ${dotClass}" title="${statusText}" aria-label="${statusText}"></span>
+                  </div>
+                  <div class="meta">${statusText} · Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
@@ -1548,7 +1649,6 @@
         }
       }
 
-      // Guaranteed top-level navigation delegation
       document.getElementById("nav").addEventListener("click", e => {
         const btn = e.target.closest(".nav-btn[data-tab]");
         if (!btn) return;
@@ -1649,19 +1749,15 @@
         showToast("Scheme added");
       });
 
-      function closeNameModal() {
-        const modal = document.getElementById("nameModal");
-        modal.classList.remove("open");
-      }
-
       document.getElementById("joinNameBtn").addEventListener("click", () => {
         const inp = document.getElementById("joinNameInput");
         const name = inp.value.trim();
         if (!name) return showToast("Please enter your name");
         state.profile.name = name;
         state.onboarded = true;
-        closeNameModal();
+        document.getElementById("nameModal").classList.remove("open");
         saveState();
+        initPresence();
         syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         renderAll();
         showToast(`Welcome, ${name}! You joined the leaderboard.`);
@@ -1893,8 +1989,11 @@
 
       setActiveTab(state.activeTab);
       renderAll();
+      initPresence();
       syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-      setInterval(fetchRemoteLeaderboard, 30000);
+      setInterval(() => {
+        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
+      }, 30000);
 
       if (!state.onboarded) {
         const modal = document.getElementById("nameModal");
