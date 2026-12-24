@@ -684,6 +684,7 @@
               <div class="row-form" style="margin-top:14px;">
                 <select id="sessionSubject" style="flex:1;min-width:200px;"></select>
                 <button type="button" class="btn emerald" id="startSessionBtn">Start Session</button>
+                <button type="button" class="btn" id="pauseSessionBtn" disabled>Pause</button>
                 <button type="button" class="btn warn" id="stopSessionBtn" disabled>Stop &amp; Save</button>
               </div>
             </div>
@@ -1149,10 +1150,19 @@
         };
       }
 
+      function getActiveSessionElapsedSec(session = state.activeSession, nowTs = Date.now()) {
+        if (!session) return 0;
+        const baseSec = Math.max(0, Number(session.accumulatedSec) || 0);
+        if (session.paused) return baseSec;
+        const startTs = Number(session.startTs);
+        if (!Number.isFinite(startTs) || startTs <= 0) return baseSec;
+        return baseSec + Math.max(0, Math.floor((nowTs - startTs) / 1000));
+      }
+
       function getMyTotalXp() {
         let totalSec = (state.studySessions || []).reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        if (state.activeSession && Number.isFinite(Number(state.activeSession.startTs))) {
-          totalSec += Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000));
+        if (state.activeSession) {
+          totalSec += getActiveSessionElapsedSec(state.activeSession);
         }
         const studyXp = Math.floor(totalSec / 60);
         const doneHabitsCount = (state.habits || []).filter(h => h && h.doneToday).length;
@@ -1330,7 +1340,7 @@
             const startTs = Number(state.activeSession.startTs) || Date.now();
             const [y, m, d] = state.activeDate.split("-").map(Number);
             const endOfPrev = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
-            const dur = Math.max(1, Math.floor((Math.max(startTs + 1000, endOfPrev) - startTs) / 1000));
+            const dur = Math.max(1, getActiveSessionElapsedSec(state.activeSession, Math.max(startTs + 1000, endOfPrev)));
             state.studySessions.unshift({
               id: "s_" + Date.now(),
               date: state.activeDate,
@@ -1372,8 +1382,8 @@
         let sum = (state.studySessions || [])
           .filter(s => s && s.date === dKey)
           .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        if (state.activeSession && state.activeSession.dateKey === dKey && Number.isFinite(Number(state.activeSession.startTs))) {
-          sum += Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000));
+        if (state.activeSession && state.activeSession.dateKey === dKey) {
+          sum += getActiveSessionElapsedSec(state.activeSession);
         }
         return sum;
       }
@@ -1383,8 +1393,8 @@
         const logged = (state.studySessions || [])
           .filter(s => s && weekKey(s.date) === wk)
           .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        const active = (state.activeSession && weekKey(state.activeSession.dateKey) === wk && Number.isFinite(Number(state.activeSession.startTs)))
-          ? Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000))
+        const active = (state.activeSession && weekKey(state.activeSession.dateKey) === wk)
+          ? getActiveSessionElapsedSec(state.activeSession)
           : 0;
         return logged + active;
       }
@@ -1691,7 +1701,7 @@
         document.getElementById("mpProgressBar").style.width = `${myInfo.pct}%`;
         const studyXpTotal = Math.floor(
           (state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) +
-            (state.activeSession ? Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000)) : 0)) / 60
+            (state.activeSession ? getActiveSessionElapsedSec(state.activeSession) : 0)) / 60
         );
         const habitXpTotal = (state.habits || []).filter(h => h && h.doneToday).length * 10;
         document.getElementById("mpNextLevelMeta").textContent =
@@ -1735,35 +1745,50 @@
       function updateTimerUI() {
         const rawSession = state.activeSession;
         const startTs = rawSession ? Number(rawSession.startTs) : NaN;
-        const running = Boolean(rawSession && Number.isFinite(startTs) && startTs > 0);
-        if (rawSession && !running) {
-          state.activeSession = null;
+        const hasSession = Boolean(rawSession);
+        const isPaused = Boolean(rawSession && rawSession.paused);
+        const running = Boolean(rawSession && !isPaused && Number.isFinite(startTs) && startTs > 0);
+        if (rawSession && !isPaused && !running) {
+          rawSession.paused = true;
+          rawSession.accumulatedSec = Math.max(0, Number(rawSession.accumulatedSec) || 0);
           saveState();
         }
         const startBtn = document.getElementById("startSessionBtn");
+        const pauseBtn = document.getElementById("pauseSessionBtn");
         const stopBtn = document.getElementById("stopSessionBtn");
         const badge = document.getElementById("activeSessionBadge");
         const timerEl = document.getElementById("liveTimer");
         const infoEl = document.getElementById("sessionStartInfo");
         const subjectSel = document.getElementById("sessionSubject");
 
-        if (startBtn) startBtn.disabled = running;
-        if (stopBtn) stopBtn.disabled = !running;
-        if (subjectSel) subjectSel.disabled = running;
-        if (badge) badge.textContent = running ? "Recording" : "Idle";
-        if (running) {
-          const elapsed = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+        if (startBtn) startBtn.disabled = hasSession;
+        if (pauseBtn) {
+          pauseBtn.disabled = !hasSession;
+          pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+          pauseBtn.classList.toggle("primary", isPaused);
+        }
+        if (stopBtn) stopBtn.disabled = !hasSession;
+        if (subjectSel) subjectSel.disabled = hasSession;
+        if (badge) badge.textContent = running ? "Recording" : (isPaused ? "Paused" : "Idle");
+        if (hasSession) {
+          const elapsed = getActiveSessionElapsedSec(rawSession);
           if (timerEl) timerEl.textContent = fmtDuration(elapsed);
-          const st = new Date(startTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          if (infoEl) infoEl.textContent = `${rawSession.subject || "General Study"} · Started at ${st}`;
+          const st = Number.isFinite(startTs) && startTs > 0
+            ? new Date(startTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+            : "—";
+          if (infoEl) {
+            infoEl.textContent = isPaused
+              ? `${rawSession.subject || "General Study"} · Paused (started ${st})`
+              : `${rawSession.subject || "General Study"} · Started at ${st}`;
+          }
         } else {
           if (timerEl) timerEl.textContent = "00:00:00";
           if (infoEl) infoEl.textContent = "Not running";
         }
       }
       document.getElementById("startSessionBtn").addEventListener("click", () => {
-        if (state.activeSession && Number.isFinite(Number(state.activeSession.startTs))) {
-          return showToast("A study session is already running");
+        if (state.activeSession) {
+          return showToast("A study session is already active");
         }
         const sel = document.getElementById("sessionSubject");
         const subject = (sel && sel.value ? sel.value.trim() : "") || getActiveSubjects()[0] || "General Study";
@@ -1771,6 +1796,8 @@
         state.activeSession = {
           subject,
           startTs: nowTs,
+          accumulatedSec: 0,
+          paused: false,
           dateKey: todayKey(new Date(nowTs))
         };
         saveState();
@@ -1779,24 +1806,36 @@
         showToast("Study session started");
       });
 
-      document.getElementById("nav").addEventListener("click", e => {
-        const btn = e.target.closest(".nav-btn[data-tab]");
-        if (!btn) return;
-        e.preventDefault();
-        setActiveTab(btn.dataset.tab);
+      document.getElementById("pauseSessionBtn").addEventListener("click", () => {
+        const active = state.activeSession;
+        if (!active) return showToast("No active session to pause");
+        if (!active.paused) {
+          active.accumulatedSec = getActiveSessionElapsedSec(active);
+          active.paused = true;
+          saveState();
+          updateTimerUI();
+          renderAll();
+          showToast("Study session paused");
+        } else {
+          active.startTs = Date.now();
+          active.paused = false;
+          saveState();
+          updateTimerUI();
+          renderAll();
+          showToast("Study session resumed");
+        }
       });
-
       document.getElementById("stopSessionBtn").addEventListener("click", () => {
         const active = state.activeSession;
-        if (!active || !Number.isFinite(Number(active.startTs))) {
+        if (!active) {
           state.activeSession = null;
           saveState();
           renderAll();
           return showToast("No active session to stop");
         }
-        const startTs = Number(active.startTs);
-        const endTs = Math.max(startTs + 1000, Date.now());
-        const dur = Math.max(1, Math.floor((endTs - startTs) / 1000));
+        const startTs = Number(active.startTs) || Date.now();
+        const endTs = Date.now();
+        const dur = Math.max(1, getActiveSessionElapsedSec(active, endTs));
         const sessionDate = active.dateKey || todayKey(new Date(startTs));
         state.studySessions.unshift({
           id: "s_" + Date.now(),
@@ -1811,170 +1850,6 @@
         renderAll();
         syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         showToast(`Saved ${fmtHM(dur)} (${fmtDuration(dur)})`);
-      });
-
-      document.getElementById("phaseSwitch").addEventListener("click", e => {
-        const btn = e.target.closest("button[data-phase]");
-        if (!btn) return;
-        const found = (state.phases || []).find(p => String(p.id) === String(btn.dataset.phase));
-        state.phase = found ? found.id : btn.dataset.phase;
-        state.editingSubjects = false;
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("quickAddPhaseBtn").addEventListener("click", () => {
-        const name = `Phase ${(state.phases || []).length + 1}`;
-        const newId = "ph_" + Date.now();
-        state.phases = normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects);
-        state.phases.push({ id: newId, name, subjects: [] });
-        state.phase = newId;
-        state.editingSubjects = false;
-        saveState();
-        renderAll();
-        showToast(`${name} added — click Edit in Studies to add items`);
-      });
-
-      document.getElementById("addPhaseBtn").addEventListener("click", () => {
-        const inp = document.getElementById("newPhaseName");
-        const name = inp.value.trim();
-        if (!name) return showToast("Enter a phase name");
-        const newId = "ph_" + Date.now();
-        state.phases = normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects);
-        state.phases.push({ id: newId, name, subjects: [] });
-        state.phase = newId;
-        inp.value = "";
-        saveState();
-        renderAll();
-        showToast("Phase added");
-      });
-
-      document.getElementById("editSubjectsBtn").addEventListener("click", () => {
-        state.editingSubjects = !state.editingSubjects;
-        renderAll();
-      });
-
-      document.getElementById("themeBtn").addEventListener("click", () => {
-        state.theme = state.theme === "dark" ? "light" : "dark";
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("top3Add").addEventListener("click", () => {
-        const inp = document.getElementById("top3Input");
-        const val = inp.value.trim();
-        if (!val || state.top3.length >= 3) return showToast(state.top3.length >= 3 ? "Max 3 targets per day" : "Enter a target");
-        state.top3.push({ text: val, done: false });
-        inp.value = "";
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("habitAdd").addEventListener("click", () => {
-        const name = document.getElementById("habitName").value.trim();
-        const pillar = document.getElementById("habitPillar").value;
-        if (!name) return;
-        state.habits.push({ id: "h_" + Date.now(), name, pillar, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] });
-        document.getElementById("habitName").value = "";
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("bodyAdd").addEventListener("click", () => {
-        const weight = document.getElementById("bodyWeight").value.trim();
-        const note = document.getElementById("bodyNote").value.trim();
-        if (!weight && !note) return;
-        state.bodyLogs.unshift({ date: todayKey(), weight, note });
-        document.getElementById("bodyWeight").value = "";
-        document.getElementById("bodyNote").value = "";
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("schemeAdd").addEventListener("click", () => {
-        const nameEl = document.getElementById("schemeName");
-        const dateEl = document.getElementById("schemeDate");
-        const name = nameEl.value.trim();
-        const date = dateEl.value;
-        if (!name || !date) return showToast("Enter both a scheme name and date");
-        state.schemes = Array.isArray(state.schemes) ? state.schemes : [];
-        state.schemes.push({ id: "sch_" + Date.now(), name, date });
-        nameEl.value = "";
-        dateEl.value = "";
-        saveState();
-        renderAll();
-        showToast("Scheme added");
-      });
-
-      document.getElementById("joinNameBtn").addEventListener("click", () => {
-        const inp = document.getElementById("joinNameInput");
-        const name = inp.value.trim();
-        if (!name) return showToast("Please enter your name");
-        state.profile.name = name;
-        state.onboarded = true;
-        document.getElementById("nameModal").classList.remove("open");
-        saveState();
-        initPresence();
-        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-        renderAll();
-        showToast(`Welcome, ${name}! You joined the leaderboard.`);
-      });
-
-      document.getElementById("joinNameInput").addEventListener("keydown", e => {
-        if (e.key === "Enter") document.getElementById("joinNameBtn").click();
-      });
-
-      document.addEventListener("change", e => {
-        const t = e.target;
-        let habitToggled = false;
-        if (t.dataset.top3 !== undefined) {
-          state.top3[Number(t.dataset.top3)].done = t.checked;
-        } else if (t.dataset.habit) {
-          const h = state.habits.find(x => x.id === t.dataset.habit);
-          if (h) {
-            h.doneToday = t.checked;
-            h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1));
-            habitToggled = true;
-          }
-        } else if (t.dataset.routine && t.dataset.routineId) {
-          const routines = normalizeGlowRoutines(state.glowRoutines);
-          const item = (routines[t.dataset.routine] || []).find(x => x.id === t.dataset.routineId);
-          if (item) item.done = t.checked;
-          state.glowRoutines = routines;
-        } else {
-          return;
-        }
-        saveState();
-        renderAll();
-        if (habitToggled) {
-          syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-          trackMyPresence();
-        }
-      });
-
-      document.getElementById("resetRecordsBtn").addEventListener("click", () => {
-        const keep = {
-          activeTab: state.activeTab,
-          theme: state.theme,
-          phase: state.phase,
-          phases: normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects),
-          profile: state.profile,
-          onboarded: state.onboarded,
-          schemes: state.schemes || [],
-          habits: state.habits.map(h => ({ ...h, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] })),
-          workoutDone: { Mon: false, Tue: false, Wed: false, Thu: false, Fri: false, Sat: false, Sun: false },
-          workoutSplit: normalizeWorkoutSplit(state.workoutSplit),
-          editingWorkoutDay: null,
-          phase1Subjects: normalizeSubjects(state.phase1Subjects, PHASE_1_SUBJECTS),
-          phase2Subjects: normalizeSubjects(state.phase2Subjects, PHASE_2_SUBJECTS),
-          editingSubjects: false,
-          glowRoutines: cloneRoutines()
-        };
-        state = Object.assign(defaultState(), keep);
-        saveState();
-        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-        renderAll();
-        showToast("Records reset — setup kept");
       });
 
       document.getElementById("resetAllBtn").addEventListener("click", () => {
