@@ -868,6 +868,7 @@
       let presenceOnlineUsers = new Set();
       let presenceChannel = null;
       let supabaseOnline = false;
+      let lastSupabaseSyncTs = 0;
 
       const PHASE_1_SUBJECTS = [
         "Standard Mathematics",
@@ -1132,9 +1133,9 @@
       }
 
       function getMyTotalXp() {
-        let totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0);
-        if (state.activeSession) {
-          totalSec += Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
+        let totalSec = (state.studySessions || []).reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
+        if (state.activeSession && Number.isFinite(Number(state.activeSession.startTs))) {
+          totalSec += Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000));
         }
         const studyXp = Math.floor(totalSec / 60);
         const doneHabitsCount = (state.habits || []).filter(h => h && h.doneToday).length;
@@ -1294,13 +1295,15 @@
         const nowKey = todayKey();
         if (state.activeDate !== nowKey) {
           if (state.activeSession && state.activeSession.dateKey !== nowKey) {
-            const endOfPrev = new Date(state.activeDate + "T23:59:59").getTime();
-            const dur = Math.max(1, Math.floor((endOfPrev - state.activeSession.startTs) / 1000));
+            const startTs = Number(state.activeSession.startTs) || Date.now();
+            const [y, m, d] = state.activeDate.split("-").map(Number);
+            const endOfPrev = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+            const dur = Math.max(1, Math.floor((Math.max(startTs + 1000, endOfPrev) - startTs) / 1000));
             state.studySessions.unshift({
               id: "s_" + Date.now(),
               date: state.activeDate,
-              subject: state.activeSession.subject,
-              startTs: state.activeSession.startTs,
+              subject: state.activeSession.subject || "General Study",
+              startTs,
               endTs: endOfPrev,
               durationSec: dur
             });
@@ -1334,23 +1337,24 @@
       }
 
       function getSecondsForDate(dKey) {
-        let sum = state.studySessions
-          .filter(s => s.date === dKey)
-          .reduce((a, b) => a + (b.durationSec || 0), 0);
-        if (state.activeSession && state.activeSession.dateKey === dKey) {
-          sum += Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
+        let sum = (state.studySessions || [])
+          .filter(s => s && s.date === dKey)
+          .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
+        if (state.activeSession && state.activeSession.dateKey === dKey && Number.isFinite(Number(state.activeSession.startTs))) {
+          sum += Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000));
         }
         return sum;
       }
 
       function getWeekSeconds() {
         const wk = weekKey(todayKey());
-        return state.studySessions
-          .filter(s => weekKey(s.date) === wk)
-          .reduce((a, b) => a + (b.durationSec || 0), 0) +
-          (state.activeSession && weekKey(state.activeSession.dateKey) === wk
-            ? Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000))
-            : 0);
+        const logged = (state.studySessions || [])
+          .filter(s => s && weekKey(s.date) === wk)
+          .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
+        const active = (state.activeSession && weekKey(state.activeSession.dateKey) === wk && Number.isFinite(Number(state.activeSession.startTs)))
+          ? Math.max(0, Math.floor((Date.now() - Number(state.activeSession.startTs)) / 1000))
+          : 0;
+        return logged + active;
       }
 
       function renderRoutineBucket(containerId, bucketKey, items) {
@@ -1512,11 +1516,17 @@
 
         const subjects = getActiveSubjects();
         const sel = document.getElementById("sessionSubject");
-        const prevVal = sel.value;
-        sel.innerHTML = subjects.length
-          ? subjects.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("")
-          : `<option value="">No subjects yet — click Edit to add</option>`;
-        if (subjects.includes(prevVal)) sel.value = prevVal;
+        const activeSubject = state.activeSession && state.activeSession.subject ? state.activeSession.subject : "";
+        const prevVal = activeSubject || sel.value;
+        const options = [...subjects];
+        if (activeSubject && !options.includes(activeSubject)) {
+          options.unshift(activeSubject);
+        }
+        sel.innerHTML = options.length
+          ? options.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("")
+          : `<option value="General Study">General Study</option>`;
+        if (options.includes(prevVal)) sel.value = prevVal;
+        sel.disabled = Boolean(state.activeSession);
 
         const editBtn = document.getElementById("editSubjectsBtn");
         if (editBtn) editBtn.textContent = state.editingSubjects ? "Cancel" : "Edit";
@@ -1688,26 +1698,77 @@
       }
 
       function updateTimerUI() {
-        const running = Boolean(state.activeSession);
-        document.getElementById("startSessionBtn").disabled = running;
-        document.getElementById("stopSessionBtn").disabled = !running;
-        document.getElementById("activeSessionBadge").textContent = running ? "Recording" : "Idle";
+        const rawSession = state.activeSession;
+        const startTs = rawSession ? Number(rawSession.startTs) : NaN;
+        const running = Boolean(rawSession && Number.isFinite(startTs) && startTs > 0);
+        if (rawSession && !running) {
+          state.activeSession = null;
+          saveState();
+        }
+        const startBtn = document.getElementById("startSessionBtn");
+        const stopBtn = document.getElementById("stopSessionBtn");
+        const badge = document.getElementById("activeSessionBadge");
+        const timerEl = document.getElementById("liveTimer");
+        const infoEl = document.getElementById("sessionStartInfo");
+        const subjectSel = document.getElementById("sessionSubject");
+
+        if (startBtn) startBtn.disabled = running;
+        if (stopBtn) stopBtn.disabled = !running;
+        if (subjectSel) subjectSel.disabled = running;
+        if (badge) badge.textContent = running ? "Recording" : "Idle";
         if (running) {
-          const elapsed = Math.max(0, Math.floor((Date.now() - state.activeSession.startTs) / 1000));
-          document.getElementById("liveTimer").textContent = fmtDuration(elapsed);
-          const st = new Date(state.activeSession.startTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          document.getElementById("sessionStartInfo").textContent = `${state.activeSession.subject} · Started at ${st}`;
+          const elapsed = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+          if (timerEl) timerEl.textContent = fmtDuration(elapsed);
+          const st = new Date(startTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          if (infoEl) infoEl.textContent = `${rawSession.subject || "General Study"} · Started at ${st}`;
         } else {
-          document.getElementById("liveTimer").textContent = "00:00:00";
-          document.getElementById("sessionStartInfo").textContent = "Not running";
+          if (timerEl) timerEl.textContent = "00:00:00";
+          if (infoEl) infoEl.textContent = "Not running";
         }
       }
+      document.getElementById("startSessionBtn").addEventListener("click", () => {
+        if (state.activeSession && Number.isFinite(Number(state.activeSession.startTs))) {
+          return showToast("A study session is already running");
+        }
+        const sel = document.getElementById("sessionSubject");
+        const subject = (sel && sel.value ? sel.value.trim() : "") || getActiveSubjects()[0] || "General Study";
+        const nowTs = Date.now();
+        state.activeSession = {
+          subject,
+          startTs: nowTs,
+          dateKey: todayKey(new Date(nowTs))
+        };
+        saveState();
+        renderAll();
+        trackMyPresence();
+        showToast(`Started ${subject}`);
+      });
 
-      document.getElementById("nav").addEventListener("click", e => {
-        const btn = e.target.closest(".nav-btn[data-tab]");
-        if (!btn) return;
-        e.preventDefault();
-        setActiveTab(btn.dataset.tab);
+      document.getElementById("stopSessionBtn").addEventListener("click", () => {
+        const active = state.activeSession;
+        if (!active || !Number.isFinite(Number(active.startTs))) {
+          state.activeSession = null;
+          saveState();
+          renderAll();
+          return showToast("No active session to stop");
+        }
+        const startTs = Number(active.startTs);
+        const endTs = Math.max(startTs + 1000, Date.now());
+        const dur = Math.max(1, Math.floor((endTs - startTs) / 1000));
+        const sessionDate = active.dateKey || todayKey(new Date(startTs));
+        state.studySessions.unshift({
+          id: "s_" + Date.now(),
+          date: sessionDate,
+          subject: active.subject || "General Study",
+          startTs,
+          endTs,
+          durationSec: dur
+        });
+        state.activeSession = null;
+        saveState();
+        renderAll();
+        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
+        showToast(`Saved ${fmtHM(dur)} (${fmtDuration(dur)})`);
       });
 
       document.getElementById("phaseSwitch").addEventListener("click", e => {
@@ -1884,7 +1945,20 @@
 
       setInterval(() => {
         checkMidnightRollover();
-        if (state.activeSession) updateTimerUI();
+        if (state.activeSession) {
+          const tKey = todayKey();
+          const todaySec = getSecondsForDate(tKey);
+          const weekSec = getWeekSeconds();
+          const kpiToday = document.getElementById("kpiTodayStudy");
+          const kpiWeek = document.getElementById("kpiWeekStudy");
+          if (kpiToday) kpiToday.textContent = fmtDuration(todaySec);
+          if (kpiWeek) kpiWeek.textContent = `${(weekSec / 3600).toFixed(2)} h`;
+          updateTimerUI();
+          if (Date.now() - lastSupabaseSyncTs >= 25000) {
+            lastSupabaseSyncTs = Date.now();
+            syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
+          }
+        }
       }, 1000);
 
       (function initMagneticBoxes() {
