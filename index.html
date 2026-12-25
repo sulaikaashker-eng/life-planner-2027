@@ -97,6 +97,11 @@
       transition: opacity 0.28s ease;
     }
 
+    .cd-box:hover, .card:hover, .habit-group-card:hover, .routine-card:hover, .habits-add-bar:hover {
+      border-color: rgba(165, 180, 252, 0.42);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
     .nav { display: flex; flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
     .nav-btn {
       display: inline-flex;
@@ -297,7 +302,13 @@
     .list-title { font-size: 13px; font-weight: 600; word-break: break-word; }
     .list-title.done { text-decoration: line-through; opacity: 0.6; }
 
-    .status-dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; display: inline-block; }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
     .status-dot.online { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.75); }
     .status-dot.offline { background: #64748b; }
 
@@ -316,7 +327,9 @@
     }
     input[type="checkbox"] { width: 16px; height: 16px; accent-color: #6366f1; cursor: pointer; flex-shrink: 0; }
 
-    .row-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .row-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    .field-group { display: flex; align-items: center; gap: 8px; }
+    .field-label { font-size: 12px; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
 
     .habits-add-bar {
       display: flex;
@@ -413,7 +426,6 @@
       margin-top: 8px;
     }
     .routine-card { border-radius: var(--radius-lg); padding: 18px 20px; }
-    .routine-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .routine-title { font-size: 14px; font-weight: 800; }
     .routine-item {
       display: flex;
@@ -548,11 +560,11 @@
             <div class="card glass">
               <div class="section-head">
                 <div class="section-title">Today's Non-Negotiable Work</div>
-                <span class="meta" id="top3Count">0 done</span>
+                <span class="meta" id="top3Count">0/0 done</span>
               </div>
               <div id="top3List"></div>
               <div class="row-form">
-                <input type="text" id="top3Input" placeholder="Add a non-negotiable task for today (+15 XP)..." style="flex:1;min-width:220px;" />
+                <input type="text" id="top3Input" placeholder="Add a non-negotiable task for today..." style="flex:1;min-width:220px;" />
                 <button type="button" class="btn primary" id="top3Add">Add</button>
               </div>
             </div>
@@ -564,7 +576,7 @@
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
               <div class="hero-title">Discipline &amp; Habits</div>
-              <div class="hero-sub">Daily check-ins (+10 XP each), editable pillar widgets (up to 6), streaks, and 7-day consistency dots.</div>
+              <div class="hero-sub">Daily check-ins (+10 XP each), streaks, and 7-day consistency dots.</div>
             </div>
           </div>
 
@@ -691,7 +703,7 @@
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
               <div class="hero-title">Multiplayer Leaderboard</div>
-              <div class="hero-sub">1 min study = 1 XP · Each habit done = +10 XP · Each non-negotiable done = +15 XP · Cumulative XP leveling from 50 XP.</div>
+              <div class="hero-sub">1 min study = 1 XP · Each habit done = +10 XP · Each non-negotiable done = +15 XP · Cumulative leveling from 50 XP.</div>
             </div>
           </div>
 
@@ -741,9 +753,14 @@
               <div class="section-title">Profile &amp; Milestones</div>
             </div>
             <div class="row-form" style="margin-top:0;">
-              <input type="text" id="cfgName" placeholder="Your name" />
-              <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="Daily study goal (hrs)" />
-              <input type="date" id="cfgUpcomingExam" title="Upcoming Exam Date" />
+              <div class="field-group">
+                <label class="field-label" for="cfgName">Name</label>
+                <input type="text" id="cfgName" placeholder="Your name" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="cfgStudyGoal">Study Goal (hrs)</label>
+                <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="4" style="width:110px;" />
+              </div>
               <button type="button" class="btn primary" id="cfgSave">Save Settings</button>
             </div>
           </div>
@@ -767,7 +784,7 @@
               <div class="section-title">Phases Manager</div>
               <span class="badge" id="phasesCountBadge">2 phases</span>
             </div>
-            <div class="meta" style="margin-bottom:8px;">Rename existing phases, add new phases, or remove extra ones.</div>
+            <div class="meta" style="margin-bottom:8px;">Rename existing phases, add new phases, or remove extra ones (each phase keeps its own study dropdown &amp; focus cards).</div>
             <div class="row-form" style="margin-top:0;margin-bottom:12px;">
               <input type="text" id="newPhaseName" placeholder="New phase name (e.g. Phase 3: University)" style="flex:1;min-width:220px;" />
               <button type="button" class="btn emerald" id="addPhaseBtn">+ Add Phase</button>
@@ -813,39 +830,32 @@
       const ONLINE_WINDOW_MS = 65000;
 
       let sb = null;
+      try {
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            realtime: { params: { eventsPerSecond: 0 } }
+          });
+        }
+      } catch (err) {
+        console.warn("Supabase init failed:", err);
+      }
+
+      let remoteLeaderboard = [];
+      let presenceOnlineUsers = new Set();
+      let presenceChannel = null;
       let realtimeBlocked = false;
+      let supabaseOnline = false;
+      let lastSupabaseSyncTs = 0;
 
       function canUseRealtimeWebSockets() {
         try {
           if (typeof WebSocket === "undefined") return false;
-          const loc = window.location;
-          if (!loc) return false;
-          if (loc.protocol === "about:" || loc.protocol === "data:" || loc.protocol === "blob:") return false;
-          if (!loc.hostname || loc.hostname === "null") return false;
+          if (window.location && window.location.protocol === "about:") return false;
           return true;
         } catch {
           return false;
         }
       }
-
-      try {
-        if (window.supabase && typeof window.supabase.createClient === "function") {
-          const allowRealtime = canUseRealtimeWebSockets();
-          realtimeBlocked = !allowRealtime;
-          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-            realtime: allowRealtime ? undefined : { params: { eventsPerSecond: 0 } }
-          });
-          if (!allowRealtime && sb && sb.realtime && typeof sb.realtime.disconnect === "function") {
-            sb.realtime.disconnect();
-          }
-        }
-      } catch {}
-
-      let remoteLeaderboard = [];
-      let presenceOnlineUsers = new Set();
-      let presenceChannel = null;
-      let supabaseOnline = false;
-      let lastSupabaseSyncTs = 0;
 
       const PHASE_1_SUBJECTS = [
         "Standard Mathematics",
@@ -907,7 +917,11 @@
       }
 
       function monthKey(dateStr) { return dateStr.slice(0, 7); }
-      function daysInMonth(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); }
+
+      function daysInMonth(ym) {
+        const [y, m] = ym.split("-").map(Number);
+        return new Date(y, m, 0).getDate();
+      }
 
       function fmtDuration(sec) {
         sec = Math.max(0, Math.floor(sec || 0));
@@ -927,6 +941,15 @@
       function cloneRoutines() { return JSON.parse(JSON.stringify(DEFAULT_GLOW_ROUTINES)); }
       function cloneWorkoutSplit() { return JSON.parse(JSON.stringify(WORKOUT_SPLIT)); }
 
+      function defaultRoutineWidgets() {
+        const base = cloneRoutines();
+        return [
+          { id: "rw_am", title: "AM Routine", resetsDaily: true, items: base.am },
+          { id: "rw_pm", title: "PM Routine", resetsDaily: true, items: base.pm },
+          { id: "rw_weekly", title: "Weekly Reset", resetsDaily: false, items: base.weekly }
+        ];
+      }
+
       function normalizeHabitPillars(rawPillars) {
         if (Array.isArray(rawPillars) && rawPillars.length) {
           const seen = new Set();
@@ -938,25 +961,6 @@
         return [...DEFAULT_HABIT_PILLARS];
       }
 
-      function normalizeGlowRoutines(raw) {
-        const base = cloneRoutines();
-        if (!raw || typeof raw !== "object") return base;
-        return {
-          am: Array.isArray(raw.am) && raw.am.length ? raw.am : base.am,
-          pm: Array.isArray(raw.pm) && raw.pm.length ? raw.pm : base.pm,
-          weekly: Array.isArray(raw.weekly) && raw.weekly.length ? raw.weekly : base.weekly
-        };
-      }
-
-      function defaultRoutineWidgets() {
-        const base = cloneRoutines();
-        return [
-          { id: "rw_am", title: "AM Routine", resetsDaily: true, items: base.am },
-          { id: "rw_pm", title: "PM Routine", resetsDaily: true, items: base.pm },
-          { id: "rw_weekly", title: "Weekly Reset", resetsDaily: false, items: base.weekly }
-        ];
-      }
-
       function normalizeRoutineWidgets(rawWidgets, legacyGlowRoutines) {
         if (Array.isArray(rawWidgets) && rawWidgets.length) {
           return rawWidgets.slice(0, 6).map((w, idx) => ({
@@ -964,11 +968,11 @@
             title: String((w && w.title) || `Routine ${idx + 1}`).trim() || `Routine ${idx + 1}`,
             resetsDaily: Boolean(w && w.resetsDaily),
             items: Array.isArray(w && w.items)
-              ? w.items.filter(it => it && it.text).map((it, i) => ({
-                  id: it.id || `ri_${idx}_${i}`,
-                  text: String(it.text).trim(),
-                  done: Boolean(it.done)
-                }))
+              ? w.items.map((it, i) => ({
+                  id: it && it.id ? String(it.id) : `rwi_${idx}_${i}`,
+                  text: String((it && it.text) || "").trim(),
+                  done: Boolean(it && it.done)
+                })).filter(it => it.text)
               : []
           }));
         }
@@ -1027,12 +1031,19 @@
       }
 
       function migrateProfile(rawProfile) {
-        const base = { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" };
+        const base = { name: "Champ", dailyStudyGoalHrs: 4 };
         const p = Object.assign(base, rawProfile || {});
-        if (!rawProfile || !rawProfile.upcomingExamDate) {
-          p.upcomingExamDate = (rawProfile && (rawProfile.preBoardDate || rawProfile.boardsDate)) || base.upcomingExamDate;
-        }
-        return p;
+        return { name: p.name || "Champ", dailyStudyGoalHrs: Number(p.dailyStudyGoalHrs) || 4 };
+      }
+
+      function normalizeGlowRoutines(raw) {
+        const base = cloneRoutines();
+        if (!raw || typeof raw !== "object") return base;
+        return {
+          am: Array.isArray(raw.am) && raw.am.length ? raw.am : base.am,
+          pm: Array.isArray(raw.pm) && raw.pm.length ? raw.pm : base.pm,
+          weekly: Array.isArray(raw.weekly) && raw.weekly.length ? raw.weekly : base.weekly
+        };
       }
 
       function defaultState() {
@@ -1047,8 +1058,6 @@
           profile: migrateProfile(null),
           schemes: [],
           top3: [],
-          habitPillars: [...DEFAULT_HABIT_PILLARS],
-          editingHabitPillar: null,
           habits: [
             { id: "h1", name: "Wake up on time (no snooze)", pillar: "Discipline", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
             { id: "h2", name: "Zero doomscroll before noon", pillar: "Discipline", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
@@ -1070,6 +1079,8 @@
           glowRoutines: cloneRoutines(),
           routineWidgets: defaultRoutineWidgets(),
           editingRoutineWidget: null,
+          habitPillars: [...DEFAULT_HABIT_PILLARS],
+          editingHabitPillar: null,
           bodyLogs: [],
           activeSession: null,
           studySessions: [],
@@ -1094,6 +1105,7 @@
                 date: String(s.date).slice(0, 10)
               }))
             : [];
+          merged.top3 = Array.isArray(parsed.top3) ? parsed.top3 : [];
           merged.glowRoutines = normalizeGlowRoutines(parsed.glowRoutines);
           merged.routineWidgets = normalizeRoutineWidgets(parsed.routineWidgets, parsed.glowRoutines);
           merged.editingRoutineWidget = null;
@@ -1111,7 +1123,7 @@
           merged.workoutDone = Object.assign(base.workoutDone, parsed.workoutDone || {});
           merged.habits = (Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : base.habits).map(h => ({
             ...h,
-            pillar: h.pillar === "Exercise" ? "Fitness" : (h.pillar || merged.habitPillars[0] || "Discipline"),
+            pillar: h.pillar === "Exercise" ? "Fitness" : (h.pillar || "Discipline"),
             history: Array.isArray(h.history) && h.history.length === 7 ? h.history : [0,0,0,0,0,0,0]
           }));
           return merged;
@@ -1123,7 +1135,9 @@
       let state = loadState();
 
       function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
       }
 
       function getCurrentPhase() {
@@ -1167,7 +1181,9 @@
 
       function getMyTotalXp() {
         let totalSec = (state.studySessions || []).reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        if (state.activeSession) totalSec += getActiveSessionElapsedSec(state.activeSession);
+        if (state.activeSession) {
+          totalSec += getActiveSessionElapsedSec(state.activeSession);
+        }
         const studyXp = Math.floor(totalSec / 60);
         const doneHabitsCount = (state.habits || []).filter(h => h && h.doneToday).length;
         const doneNonNegCount = (state.top3 || []).filter(t => t && t.done).length;
@@ -1223,37 +1239,53 @@
         if (!username) return;
         try {
           await presenceChannel.track({ username, online_at: new Date().toISOString() });
-        } catch {}
+        } catch (err) {
+          const msg = String((err && err.message) || err || "");
+          if (msg.toLowerCase().includes("websocket") || msg.toLowerCase().includes("security")) {
+            realtimeBlocked = true;
+          }
+        }
       }
 
       function initPresence() {
-        if (realtimeBlocked || !canUseRealtimeWebSockets()) {
+        if (!sb || presenceChannel || typeof sb.channel !== "function") return;
+        if (!canUseRealtimeWebSockets()) {
           realtimeBlocked = true;
           return;
         }
-        if (!sb || presenceChannel || typeof sb.channel !== "function") return;
         try {
-          presenceChannel = sb.channel("lockin-leaderboard-presence", { config: { presence: { key: "user" } } });
+          presenceChannel = sb.channel("lockin-leaderboard-presence", {
+            config: { presence: { key: "user" } }
+          });
+
           const syncPresence = () => {
             const pState = presenceChannel.presenceState();
             const nextSet = new Set();
             Object.values(pState || {}).forEach(entries => {
               (entries || []).forEach(entry => {
-                if (entry && entry.username) nextSet.add(String(entry.username).trim().toLowerCase());
+                if (entry && entry.username) {
+                  nextSet.add(String(entry.username).trim().toLowerCase());
+                }
               });
             });
             presenceOnlineUsers = nextSet;
             renderAll();
           };
+
           presenceChannel
             .on("presence", { event: "sync" }, syncPresence)
             .on("presence", { event: "join" }, syncPresence)
             .on("presence", { event: "leave" }, syncPresence)
             .subscribe(async status => {
-              if (status === "SUBSCRIBED") await trackMyPresence();
-              else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") realtimeBlocked = true;
+              if (status === "SUBSCRIBED") {
+                await trackMyPresence();
+              } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                realtimeBlocked = true;
+              }
             });
-        } catch { realtimeBlocked = true; }
+        } catch {
+          realtimeBlocked = true;
+        }
       }
 
       async function syncMyScoreToSupabase() {
@@ -1264,33 +1296,70 @@
         const level = getLevelInfo(xp).level;
         const last_seen = new Date().toISOString();
         try {
-          const { error } = await sb.from("leaderboard").upsert({ username, xp, level, last_seen }, { onConflict: "username" });
-          supabaseOnline = !error;
-        } catch { supabaseOnline = false; }
+          const { error } = await sb
+            .from("leaderboard")
+            .upsert({ username, xp, level, last_seen }, { onConflict: "username" });
+          if (error) {
+            const fallback = await sb
+              .from("leaderboard")
+              .upsert({ username, xp, level }, { onConflict: "username" });
+            supabaseOnline = !fallback.error;
+          } else {
+            supabaseOnline = true;
+          }
+        } catch {
+          supabaseOnline = false;
+        }
       }
 
       async function fetchRemoteLeaderboard() {
         if (!sb) return;
         try {
-          const { data, error } = await sb.from("leaderboard").select("username, xp, level, last_seen").order("xp", { ascending: false }).limit(50);
-          if (!error) {
+          const { data, error } = await sb
+            .from("leaderboard")
+            .select("username, xp, level, last_seen")
+            .order("xp", { ascending: false })
+            .limit(50);
+
+          if (error) {
+            const fallback = await sb
+              .from("leaderboard")
+              .select("username, xp, level")
+              .order("xp", { ascending: false })
+              .limit(50);
+            if (fallback.error) {
+              supabaseOnline = false;
+              return;
+            }
+            remoteLeaderboard = Array.isArray(fallback.data) ? fallback.data : [];
+          } else {
             remoteLeaderboard = Array.isArray(data) ? data : [];
-            supabaseOnline = true;
-            renderAll();
           }
-        } catch {}
+          supabaseOnline = true;
+          renderAll();
+        } catch {
+          supabaseOnline = false;
+        }
       }
 
       function getSecondsForDate(dKey) {
-        let sum = (state.studySessions || []).filter(s => s.date === dKey).reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        if (state.activeSession && state.activeSession.dateKey === dKey) sum += getActiveSessionElapsedSec(state.activeSession);
+        let sum = (state.studySessions || [])
+          .filter(s => s.date === dKey)
+          .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
+        if (state.activeSession && state.activeSession.dateKey === dKey) {
+          sum += getActiveSessionElapsedSec(state.activeSession);
+        }
         return sum;
       }
 
       function getWeekSeconds() {
         const wk = weekKey(todayKey());
-        const savedSec = (state.studySessions || []).filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
-        const activeSec = (state.activeSession && weekKey(state.activeSession.dateKey) === wk) ? getActiveSessionElapsedSec(state.activeSession) : 0;
+        const savedSec = (state.studySessions || [])
+          .filter(s => weekKey(s.date) === wk)
+          .reduce((a, b) => a + (Number(b.durationSec) || 0), 0);
+        const activeSec = (state.activeSession && weekKey(state.activeSession.dateKey) === wk)
+          ? getActiveSessionElapsedSec(state.activeSession)
+          : 0;
         return savedSec + activeSec;
       }
 
@@ -1352,7 +1421,10 @@
         const subjSel = document.getElementById("sessionSubject");
 
         if (startBtn) startBtn.disabled = running;
-        if (pauseBtn) { pauseBtn.disabled = !running; pauseBtn.textContent = paused ? "Resume" : "Pause"; }
+        if (pauseBtn) {
+          pauseBtn.disabled = !running;
+          pauseBtn.textContent = paused ? "Resume" : "Pause";
+        }
         if (stopBtn) stopBtn.disabled = !running;
         if (subjSel) subjSel.disabled = running;
         if (badge) badge.textContent = !running ? "Idle" : (paused ? "Paused" : "Recording");
@@ -1398,26 +1470,26 @@
         document.getElementById("kpiHabits").textContent = `${doneHabits} / ${state.habits.length}`;
         document.getElementById("kpiStreak").textContent = `${bestStreak} d`;
 
-        const milestones = [
-          { label: `Upcoming Exam (${state.profile.upcomingExamDate})`, date: state.profile.upcomingExamDate, tone: "" },
-          ...(Array.isArray(state.schemes) ? state.schemes.map((s, i) => ({
-            label: `${s.name} (${s.date})`,
-            date: s.date,
-            tone: i % 2 === 0 ? "amber" : "emerald"
-          })) : [])
-        ];
-        document.getElementById("countdowns").innerHTML = milestones.map(m => `
+        const schemes = Array.isArray(state.schemes) ? state.schemes : [];
+        const milestones = schemes.map((s, i) => ({
+          label: `${s.name} (${s.date})`,
+          date: s.date,
+          tone: i % 2 === 0 ? "amber" : "emerald"
+        }));
+        const cdEl = document.getElementById("countdowns");
+        cdEl.style.display = milestones.length ? "grid" : "none";
+        cdEl.innerHTML = milestones.map(m => `
           <div class="cd-box ${m.tone}">
             <div class="cd-label">${esc(m.label)}</div>
             <div class="cd-days">${daysUntil(m.date)}</div>
           </div>
         `).join("");
 
+        const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+        state.routineWidgets = widgets;
         const goalSec = Math.max(1, (state.profile.dailyStudyGoalHrs || 4) * 3600);
         const studyScore = Math.min(1, todaySec / goalSec);
         const habitScore = state.habits.length ? doneHabits / state.habits.length : 0;
-        const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
-        state.routineWidgets = widgets;
         const dailyRoutineItems = widgets.filter(w => w.resetsDaily).flatMap(w => w.items || []);
         const glowScore = dailyRoutineItems.length ? dailyRoutineItems.filter(g => g.done).length / dailyRoutineItems.length : 0;
         const pct = Math.round(((studyScore + habitScore + glowScore) / 3) * 100);
@@ -1425,20 +1497,17 @@
         document.getElementById("ringArc").style.strokeDashoffset = String(circ - (circ * pct) / 100);
         document.getElementById("ringPct").textContent = `${pct}%`;
 
-        const doneTop3 = state.top3.filter(t => t.done).length;
-        document.getElementById("top3Count").textContent = `${doneTop3}/${state.top3.length} done`;
+        const doneNonNeg = state.top3.filter(t => t && t.done).length;
+        document.getElementById("top3Count").textContent = `${doneNonNeg}/${state.top3.length} done`;
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
           <div class="list-item">
             <div class="list-left">
               <input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" />
               <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="badge">+15 XP</span>
-              <button type="button" class="habit-del-btn" data-del-top3="${i}">×</button>
-            </div>
+            <button type="button" class="habit-del-btn" data-del-top3="${i}">×</button>
           </div>
-        `).join("") : `<div class="empty-box">No non-negotiable work set yet. Add your tasks for today.</div>`;
+        `).join("") : `<div class="empty-box">No non-negotiables set yet. Add your tasks for today.</div>`;
 
         const pillars = normalizeHabitPillars(state.habitPillars);
         state.habitPillars = pillars;
@@ -1509,8 +1578,8 @@
                 <button type="button" class="btn" data-cancel-workout="1">Cancel</button>
               </div>
             </div>
-            <input type="text" id="editWorkoutFocus" value="${esc(currentWorkout.focus)}" style="width:100%;" />
-            <textarea id="editWorkoutExercises" class="workout-edit-textarea">${esc(currentWorkout.exercises.join("\n"))}</textarea>
+            <input type="text" id="editWorkoutFocus" value="${esc(currentWorkout.focus)}" placeholder="Workout focus" style="width:100%;" />
+            <textarea id="editWorkoutExercises" class="workout-edit-textarea" placeholder="One exercise per line...">${esc(currentWorkout.exercises.join("\n"))}</textarea>
           </div>
         ` : `
           <div class="workout-detail-box">
@@ -1529,44 +1598,42 @@
           </div>
         `;
 
-        const rwCount = document.getElementById("routineWidgetsCount");
+        const rwCountEl = document.getElementById("routineWidgetsCount");
         const rwAddBtn = document.getElementById("addRoutineWidgetBtn");
-        if (rwCount) rwCount.textContent = `${widgets.length} / 6`;
+        if (rwCountEl) rwCountEl.textContent = `${widgets.length} / 6`;
         if (rwAddBtn) rwAddBtn.disabled = widgets.length >= 6;
 
         document.getElementById("routineWidgetsGrid").innerHTML = widgets.length ? widgets.map(w => {
-          const isEditingWidget = state.editingRoutineWidget === w.id;
+          const isEditing = state.editingRoutineWidget === w.id;
           return `
             <div class="routine-card glass">
-              ${isEditingWidget ? `
-                <div style="display:flex;flex-direction:column;gap:8px;">
+              ${isEditing ? `
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
                   <input type="text" id="editRoutineTitle_${esc(w.id)}" value="${esc(w.title)}" placeholder="Widget title..." />
-                  <textarea id="editRoutineItems_${esc(w.id)}" class="workout-edit-textarea" style="min-height:110px;margin-top:0;" placeholder="One item per line...">${esc((w.items || []).map(it => it.text).join("\n"))}</textarea>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;">
                     <input type="checkbox" id="editRoutineReset_${esc(w.id)}" ${w.resetsDaily ? "checked" : ""} />
-                    Auto-reset checkmarks daily at midnight
+                    <span>Reset checkmarks daily at midnight</span>
                   </label>
+                  <textarea id="editRoutineItems_${esc(w.id)}" class="workout-edit-textarea" style="margin-top:0;min-height:96px;" placeholder="One item per line...">${esc((w.items || []).map(it => it.text).join("\n"))}</textarea>
                   <div style="display:flex;gap:8px;justify-content:flex-end;">
                     <button type="button" class="btn" data-cancel-routine-widget="1">Cancel</button>
                     <button type="button" class="btn emerald" data-save-routine-widget="${esc(w.id)}">Save</button>
                   </div>
                 </div>
               ` : `
-                <div class="routine-head">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
                   <div class="routine-title">${esc(w.title)}</div>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <button type="button" class="btn" data-edit-routine-widget="${esc(w.id)}" style="padding:4px 9px;font-size:11px;">Edit</button>
                     <button type="button" class="habit-del-btn" data-del-routine-widget="${esc(w.id)}" title="Remove widget">×</button>
                   </div>
                 </div>
-                <div>
-                  ${(w.items || []).length ? w.items.map(item => `
-                    <label class="routine-item">
-                      <input type="checkbox" ${item.done ? "checked" : ""} data-rw-id="${esc(w.id)}" data-rw-item="${esc(item.id)}" />
-                      <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
-                    </label>
-                  `).join("") : `<div class="empty-box">No items yet. Click Edit to add items.</div>`}
-                </div>
+                ${(w.items || []).length ? w.items.map(item => `
+                  <label class="routine-item">
+                    <input type="checkbox" ${item.done ? "checked" : ""} data-rw-id="${esc(w.id)}" data-rw-item="${esc(item.id)}" />
+                    <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
+                  </label>
+                `).join("") : `<div class="empty-box">No items yet. Click Edit to add items.</div>`}
               `}
             </div>
           `;
@@ -1599,15 +1666,17 @@
 
         document.getElementById("subjectsGrid").innerHTML = state.editingSubjects ? `
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <div class="meta">Edit <strong>${esc(phaseLabel)}</strong> focus cards (renaming preserves existing study hours; new lines add fresh cards):</div>
-            <textarea id="editSubjectsTextarea" class="workout-edit-textarea" style="margin-top:0;min-height:132px;">${esc(subjects.join("\n"))}</textarea>
+            <div class="meta">Edit <strong>${esc(phaseLabel)}</strong> dropdown &amp; focus cards (renaming preserves logged hours; new lines add new cards):</div>
+            <textarea id="editSubjectsTextarea" class="workout-edit-textarea" style="margin-top:0;min-height:132px;" placeholder="Add subjects for this phase (one per line)...">${esc(subjects.join("\n"))}</textarea>
             <div style="display:flex;gap:8px;justify-content:flex-end;">
               <button type="button" class="btn" id="cancelSubjectsBtn">Cancel</button>
               <button type="button" class="btn emerald" id="saveSubjectsBtn">Save List</button>
             </div>
           </div>
         ` : (subjects.length ? subjects.map(sub => {
-          const sec = state.studySessions.filter(s => s.subject === sub).reduce((a, b) => a + (b.durationSec || 0), 0);
+          const sec = state.studySessions
+            .filter(s => s.subject === sub)
+            .reduce((a, b) => a + (b.durationSec || 0), 0);
           const pctSub = Math.min(100, Math.round((sec / (20 * 3600)) * 100));
           return `
             <div style="margin-bottom:10px;">
@@ -1618,7 +1687,7 @@
               <div class="progress-bar"><div class="progress-fill" style="width:${pctSub}%"></div></div>
             </div>
           `;
-        }).join("") : `<div class="empty-box">No items in <strong>${esc(phaseLabel)}</strong> yet.</div>`);
+        }).join("") : `<div class="empty-box">No items in <strong>${esc(phaseLabel)}</strong> yet. Click <strong>Edit</strong> to add subjects for this phase.</div>`);
 
         document.getElementById("todaySessionsTotal").textContent = fmtHM(todaySec);
         const todaySess = state.studySessions.filter(s => s.date === tKey);
@@ -1671,9 +1740,7 @@
 
         document.getElementById("cfgName").value = state.profile.name;
         document.getElementById("cfgStudyGoal").value = state.profile.dailyStudyGoalHrs;
-        document.getElementById("cfgUpcomingExam").value = state.profile.upcomingExamDate || "2027-01-04";
 
-        const schemes = Array.isArray(state.schemes) ? state.schemes : [];
         document.getElementById("schemesCountBadge").textContent = `${schemes.length} ${schemes.length === 1 ? "scheme" : "schemes"}`;
         document.getElementById("schemesList").innerHTML = schemes.length ? schemes.map(s => `
           <div class="list-item">
@@ -1714,7 +1781,12 @@
         });
 
         if (state.onboarded && myName) {
-          mergedMap.set(myKey, { name: myName, xp: myXp, lastSeen: new Date().toISOString(), isMe: true });
+          mergedMap.set(myKey, {
+            name: myName,
+            xp: myXp,
+            lastSeen: new Date().toISOString(),
+            isMe: true
+          });
         }
 
         const board = Array.from(mergedMap.values()).sort((a, b) => b.xp - a.xp);
@@ -1730,10 +1802,19 @@
           `${myInfo.neededXp - myInfo.currentXp} XP needed to reach Level ${myInfo.level + 1} (${myInfo.neededXp * 3} XP threshold).`;
         document.getElementById("mpPlayersCount").textContent = `${board.length} ${board.length === 1 ? "player" : "players"}`;
 
+        const syncStatusEl = document.getElementById("mpSyncStatus");
+        if (syncStatusEl) {
+          syncStatusEl.textContent = supabaseOnline
+            ? "Synced with Supabase leaderboard. Everyone who joins stays visible; green dot = online, grey dot = offline."
+            : "Local mode (Supabase unreachable or offline). Everyone who joins stays visible; green dot = online, grey dot = offline.";
+        }
+
         document.getElementById("mpLeaderboard").innerHTML = board.length ? board.map((p, idx) => {
           const info = getLevelInfo(p.xp);
           const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
           const online = p.isMe || isPlayerOnline(p.name, p.lastSeen);
+          const dotClass = online ? "online" : "offline";
+          const statusText = online ? "Online" : "Offline";
           return `
             <div class="list-item" style="${p.isMe ? "border-color:rgba(129,140,248,0.55);background:rgba(99,102,241,0.14);" : ""}">
               <div class="list-left">
@@ -1741,12 +1822,14 @@
                 <div>
                   <div class="list-title" style="display:flex;align-items:center;gap:7px;">
                     <span>${esc(p.name)}${p.isMe ? " (You)" : ""}</span>
-                    <span class="status-dot ${online ? "online" : "offline"}"></span>
+                    <span class="status-dot ${dotClass}" title="${statusText}" aria-label="${statusText}"></span>
                   </div>
-                  <div class="meta">${online ? "Online" : "Offline"} · Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
+                  <div class="meta">${statusText} · Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
                 </div>
               </div>
-              <span class="badge">${p.xp} XP</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge">${p.xp} XP</span>
+              </div>
             </div>
           `;
         }).join("") : `<div class="empty-box">No players on the leaderboard yet.</div>`;
@@ -1756,7 +1839,8 @@
 
       document.getElementById("nav").addEventListener("click", e => {
         const btn = e.target.closest("#nav .nav-btn");
-        if (btn) setActiveTab(btn.dataset.tab);
+        if (!btn) return;
+        setActiveTab(btn.dataset.tab);
       });
 
       document.getElementById("phaseSwitch").addEventListener("click", e => {
@@ -1780,7 +1864,7 @@
         state.editingSubjects = false;
         saveState();
         renderAll();
-        showToast(`${name} added`);
+        showToast(`${name} added — click Edit in Studies to add items`);
       });
 
       document.getElementById("addPhaseBtn").addEventListener("click", () => {
@@ -1817,7 +1901,6 @@
         inp.value = "";
         saveState();
         renderAll();
-        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
       });
 
       document.getElementById("habitAdd").addEventListener("click", () => {
@@ -1858,7 +1941,8 @@
       });
 
       document.getElementById("joinNameBtn").addEventListener("click", () => {
-        const name = document.getElementById("joinNameInput").value.trim();
+        const inp = document.getElementById("joinNameInput");
+        const name = inp.value.trim();
         if (!name) return showToast("Please enter your name");
         state.profile.name = name;
         state.onboarded = true;
@@ -1867,6 +1951,11 @@
         renderAll();
         initPresence();
         syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
+        showToast(`Welcome, ${name}! You joined the leaderboard.`);
+      });
+
+      document.getElementById("joinNameInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("joinNameBtn").click();
       });
 
       document.getElementById("mpRefreshBtn").addEventListener("click", () => {
@@ -1878,10 +1967,17 @@
         if (state.activeSession) return;
         const subject = document.getElementById("sessionSubject").value || "General Study";
         const nowTs = Date.now();
-        state.activeSession = { subject, startTs: nowTs, accumulatedSec: 0, paused: false, dateKey: todayKey(new Date(nowTs)) };
+        state.activeSession = {
+          subject,
+          startTs: nowTs,
+          accumulatedSec: 0,
+          paused: false,
+          dateKey: todayKey(new Date(nowTs))
+        };
         saveState();
         updateTimerUI();
         renderAll();
+        showToast("Study session started");
       });
 
       document.getElementById("pauseSessionBtn").addEventListener("click", () => {
@@ -1892,10 +1988,12 @@
           session.accumulatedSec = getActiveSessionElapsedSec(session, nowTs);
           session.paused = true;
           session.startTs = nowTs;
+          showToast("Study session paused");
         } else {
           session.paused = false;
           session.startTs = nowTs;
           session.dateKey = todayKey(new Date(nowTs));
+          showToast("Study session resumed");
         }
         saveState();
         updateTimerUI();
@@ -1907,11 +2005,12 @@
         if (!session) return;
         const endTs = Date.now();
         const dur = Math.max(1, getActiveSessionElapsedSec(session, endTs));
+        const originalStart = Number(session.startTs) || (endTs - dur * 1000);
         state.studySessions.unshift({
           id: "s_" + Date.now(),
           date: session.dateKey || todayKey(new Date(endTs)),
           subject: session.subject || "General Study",
-          startTs: Math.min(Number(session.startTs) || (endTs - dur * 1000), endTs),
+          startTs: Math.min(originalStart, endTs),
           endTs,
           durationSec: dur
         });
@@ -1925,7 +2024,6 @@
       document.getElementById("cfgSave").addEventListener("click", () => {
         state.profile.name = document.getElementById("cfgName").value.trim() || "Champ";
         state.profile.dailyStudyGoalHrs = Math.max(0.5, Number(document.getElementById("cfgStudyGoal").value) || 4);
-        state.profile.upcomingExamDate = document.getElementById("cfgUpcomingExam").value || "2027-01-04";
         saveState();
         renderAll();
         syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
@@ -1948,28 +2046,67 @@
         if (!file) return;
         try {
           const parsed = JSON.parse(await file.text());
-          state = Object.assign(defaultState(), parsed);
+          const base = defaultState();
+          state = Object.assign(base, parsed, {
+            profile: migrateProfile(parsed.profile),
+            schemes: Array.isArray(parsed.schemes)
+              ? parsed.schemes.filter(s => s && s.name && s.date).map((s, idx) => ({
+                  id: s.id || `sch_${idx}_${Date.now()}`,
+                  name: String(s.name).trim(),
+                  date: String(s.date).slice(0, 10)
+                }))
+              : [],
+            top3: Array.isArray(parsed.top3) ? parsed.top3 : [],
+            glowRoutines: normalizeGlowRoutines(parsed.glowRoutines),
+            routineWidgets: normalizeRoutineWidgets(parsed.routineWidgets, parsed.glowRoutines),
+            editingRoutineWidget: null,
+            habitPillars: normalizeHabitPillars(parsed.habitPillars),
+            editingHabitPillar: null,
+            workoutSplit: normalizeWorkoutSplit(parsed.workoutSplit),
+            editingWorkoutDay: null,
+            phase1Subjects: normalizeSubjects(parsed.phase1Subjects, PHASE_1_SUBJECTS),
+            phase2Subjects: normalizeSubjects(parsed.phase2Subjects, PHASE_2_SUBJECTS),
+            phases: normalizePhases(parsed.phases, parsed.phase1Subjects, parsed.phase2Subjects),
+            editingSubjects: false,
+            workoutDone: Object.assign(base.workoutDone, parsed.workoutDone || {})
+          });
+          if (!state.phases.some(p => String(p.id) === String(state.phase))) {
+            state.phase = state.phases[0].id;
+          }
           saveState();
           renderAll();
           showToast("Backup imported");
-        } catch { showToast("Invalid JSON file"); }
+        } catch {
+          showToast("Invalid JSON file");
+        }
       });
 
       document.getElementById("resetRecordsBtn").addEventListener("click", () => {
-        state = Object.assign(defaultState(), {
+        const keep = {
           activeTab: state.activeTab,
           theme: state.theme,
           phase: state.phase,
-          phases: state.phases,
+          phases: normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects),
           profile: state.profile,
           onboarded: state.onboarded,
-          schemes: state.schemes,
-          habitPillars: state.habitPillars,
+          schemes: state.schemes || [],
+          habits: state.habits.map(h => ({ ...h, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] })),
+          workoutDone: { Mon: false, Tue: false, Wed: false, Thu: false, Fri: false, Sat: false, Sun: false },
+          workoutSplit: normalizeWorkoutSplit(state.workoutSplit),
+          editingWorkoutDay: null,
+          phase1Subjects: normalizeSubjects(state.phase1Subjects, PHASE_1_SUBJECTS),
+          phase2Subjects: normalizeSubjects(state.phase2Subjects, PHASE_2_SUBJECTS),
+          editingSubjects: false,
+          glowRoutines: cloneRoutines(),
           routineWidgets: normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines).map(w => ({
             ...w,
             items: (w.items || []).map(it => ({ ...it, done: false }))
-          }))
-        });
+          })),
+          editingRoutineWidget: null,
+          habitPillars: normalizeHabitPillars(state.habitPillars),
+          editingHabitPillar: null
+        };
+        state = Object.assign(defaultState(), keep);
         saveState();
         renderAll();
         showToast("Records reset — setup kept");
@@ -2010,12 +2147,15 @@
           const ta = document.getElementById("editSubjectsTextarea");
           const lines = ta ? ta.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
           const cur = getCurrentPhase();
-          const prevList = normalizeSubjects(cur.subjects, []);
+          const oldList = normalizeSubjects(cur.subjects, []);
           const renameMap = new Map();
-          prevList.forEach((oldName, idx) => {
-            if (lines[idx] && lines[idx] !== oldName) renameMap.set(oldName, lines[idx]);
-          });
-          if (renameMap.size) {
+          const minLen = Math.min(oldList.length, lines.length);
+          for (let i = 0; i < minLen; i++) {
+            if (oldList[i] !== lines[i] && !lines.includes(oldList[i])) {
+              renameMap.set(oldList[i], lines[i]);
+            }
+          }
+          if (renameMap.size > 0) {
             state.studySessions.forEach(s => {
               if (renameMap.has(s.subject)) s.subject = renameMap.get(s.subject);
             });
@@ -2027,14 +2167,57 @@
           if (String(cur.id) === "1") state.phase1Subjects = lines;
           if (String(cur.id) === "2") state.phase2Subjects = lines;
           state.editingSubjects = false;
-          showToast(`${cur.name} updated (hours preserved)`);
+          showToast(`${cur.name} list updated`);
+        } else if (b.dataset.savePhase) {
+          const pid = b.dataset.savePhase;
+          const inp = document.querySelector(`input[data-rename-phase="${pid}"]`);
+          const newName = inp ? inp.value.trim() : "";
+          if (!newName) return showToast("Phase name cannot be empty");
+          const target = (state.phases || []).find(p => String(p.id) === String(pid));
+          if (target) target.name = newName;
+          showToast("Phase renamed");
+        } else if (b.dataset.delPhase) {
+          const pid = b.dataset.delPhase;
+          if ((state.phases || []).length <= 1) return showToast("Keep at least one phase");
+          state.phases = state.phases.filter(p => String(p.id) !== String(pid));
+          if (String(state.phase) === String(pid)) {
+            state.phase = state.phases[0].id;
+          }
+          showToast("Phase removed");
+        } else if (b.dataset.workoutDay) {
+          state.selectedWorkoutDay = b.dataset.workoutDay;
+          state.editingWorkoutDay = null;
+        } else if (b.dataset.editWorkout) {
+          state.editingWorkoutDay = b.dataset.editWorkout;
+        } else if (b.dataset.cancelWorkout) {
+          state.editingWorkoutDay = null;
+        } else if (b.dataset.saveWorkout) {
+          const d = b.dataset.saveWorkout;
+          const focusEl = document.getElementById("editWorkoutFocus");
+          const exEl = document.getElementById("editWorkoutExercises");
+          const focusVal = focusEl ? focusEl.value.trim() : "";
+          const exLines = exEl ? exEl.value.split("\n").map(line => line.trim()).filter(Boolean) : [];
+          if (!focusVal) return showToast("Enter a workout focus title");
+          state.workoutSplit = normalizeWorkoutSplit(state.workoutSplit).map(item =>
+            item.day === d ? { day: d, focus: focusVal, exercises: exLines.length ? exLines : item.exercises } : item
+          );
+          state.editingWorkoutDay = null;
+          showToast(`${d} workout updated`);
+        } else if (b.dataset.toggleWorkout) {
+          const d = b.dataset.toggleWorkout;
+          state.workoutDone = Object.assign({}, state.workoutDone, { [d]: !state.workoutDone[d] });
         } else if (b.id === "addRoutineWidgetBtn") {
           const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
           if (widgets.length >= 6) return showToast("Maximum 6 routine widgets allowed");
-          const nw = { id: "rw_" + Date.now(), title: `Routine ${widgets.length + 1}`, resetsDaily: true, items: [] };
-          widgets.push(nw);
+          const newWidget = {
+            id: "rw_" + Date.now(),
+            title: `Routine ${widgets.length + 1}`,
+            resetsDaily: true,
+            items: []
+          };
+          widgets.push(newWidget);
           state.routineWidgets = widgets;
-          state.editingRoutineWidget = nw.id;
+          state.editingRoutineWidget = newWidget.id;
           showToast("Routine widget added");
         } else if (b.dataset.editRoutineWidget) {
           state.editingRoutineWidget = b.dataset.editRoutineWidget;
@@ -2043,8 +2226,8 @@
         } else if (b.dataset.saveRoutineWidget) {
           const wid = b.dataset.saveRoutineWidget;
           const titleEl = document.getElementById(`editRoutineTitle_${wid}`);
-          const itemsEl = document.getElementById(`editRoutineItems_${wid}`);
           const resetEl = document.getElementById(`editRoutineReset_${wid}`);
+          const itemsEl = document.getElementById(`editRoutineItems_${wid}`);
           const titleVal = titleEl ? titleEl.value.trim() : "";
           if (!titleVal) return showToast("Widget title cannot be empty");
           const lines = itemsEl ? itemsEl.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
@@ -2055,7 +2238,7 @@
             target.title = titleVal;
             target.resetsDaily = Boolean(resetEl && resetEl.checked);
             target.items = lines.map((txt, idx) => ({
-              id: `${wid}_i_${idx}`,
+              id: `${wid}_${idx}`,
               text: txt,
               done: Boolean(prevMap.get(txt.toLowerCase()))
             }));
@@ -2067,7 +2250,7 @@
           const wid = b.dataset.delRoutineWidget;
           state.routineWidgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines).filter(w => w.id !== wid);
           if (state.editingRoutineWidget === wid) state.editingRoutineWidget = null;
-          showToast("Routine widget removed");
+          showToast("Widget removed");
         } else if (b.id === "addHabitPillarBtn") {
           const pillars = normalizeHabitPillars(state.habitPillars);
           if (pillars.length >= 6) return showToast("Maximum 6 habit widgets allowed");
@@ -2075,7 +2258,7 @@
           pillars.push(newName);
           state.habitPillars = pillars;
           state.editingHabitPillar = newName;
-          showToast("Habit widget added");
+          showToast("Widget added — rename it now");
         } else if (b.dataset.editHabitPillar !== undefined) {
           const pillars = normalizeHabitPillars(state.habitPillars);
           const pName = pillars[Number(b.dataset.editHabitPillar)];
@@ -2091,7 +2274,9 @@
           if (!newName) return showToast("Widget title cannot be empty");
           if (oldName) {
             pillars[idx] = newName;
-            state.habits.forEach(h => { if ((h.pillar || pillars[0]) === oldName) h.pillar = newName; });
+            state.habits.forEach(h => {
+              if ((h.pillar || pillars[0]) === oldName) h.pillar = newName;
+            });
             state.habitPillars = pillars;
             state.editingHabitPillar = null;
             showToast(`Renamed to ${newName}`);
@@ -2102,48 +2287,18 @@
           if (pillars.length <= 1) return showToast("Keep at least one habit widget");
           const removed = pillars.splice(idx, 1)[0];
           const fallback = pillars[0];
-          state.habits.forEach(h => { if (h.pillar === removed) h.pillar = fallback; });
+          state.habits.forEach(h => {
+            if (h.pillar === removed) h.pillar = fallback;
+          });
           state.habitPillars = pillars;
           if (state.editingHabitPillar === removed) state.editingHabitPillar = null;
-          showToast("Habit widget removed");
-        } else if (b.dataset.savePhase) {
-          const pid = b.dataset.savePhase;
-          const inp = document.querySelector(`input[data-rename-phase="${pid}"]`);
-          const newName = inp ? inp.value.trim() : "";
-          if (!newName) return showToast("Phase name cannot be empty");
-          const target = (state.phases || []).find(p => String(p.id) === String(pid));
-          if (target) target.name = newName;
-          showToast("Phase renamed");
-        } else if (b.dataset.delPhase) {
-          const pid = b.dataset.delPhase;
-          if ((state.phases || []).length <= 1) return showToast("Keep at least one phase");
-          state.phases = state.phases.filter(p => String(p.id) !== String(pid));
-          if (String(state.phase) === String(pid)) state.phase = state.phases[0].id;
-          showToast("Phase removed");
-        } else if (b.dataset.workoutDay) {
-          state.selectedWorkoutDay = b.dataset.workoutDay;
-          state.editingWorkoutDay = null;
-        } else if (b.dataset.editWorkout) {
-          state.editingWorkoutDay = b.dataset.editWorkout;
-        } else if (b.dataset.cancelWorkout) {
-          state.editingWorkoutDay = null;
-        } else if (b.dataset.saveWorkout) {
-          const d = b.dataset.saveWorkout;
-          const focusVal = (document.getElementById("editWorkoutFocus")?.value || "").trim();
-          const exLines = (document.getElementById("editWorkoutExercises")?.value || "").split("\n").map(line => line.trim()).filter(Boolean);
-          if (!focusVal) return showToast("Enter a workout focus title");
-          state.workoutSplit = normalizeWorkoutSplit(state.workoutSplit).map(item =>
-            item.day === d ? { day: d, focus: focusVal, exercises: exLines.length ? exLines : item.exercises } : item
-          );
-          state.editingWorkoutDay = null;
-          showToast(`${d} workout updated`);
-        } else if (b.dataset.toggleWorkout) {
-          const d = b.dataset.toggleWorkout;
-          state.workoutDone = Object.assign({}, state.workoutDone, { [d]: !state.workoutDone[d] });
+          showToast("Widget removed");
         } else if (b.dataset.delTop3 !== undefined) {
           state.top3.splice(Number(b.dataset.delTop3), 1);
+          syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         } else if (b.dataset.delHabit) {
           state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
+          syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         } else if (b.dataset.delScheme) {
           state.schemes = (state.schemes || []).filter(x => x.id !== b.dataset.delScheme);
           showToast("Scheme removed");
@@ -2168,10 +2323,12 @@
         checkMidnightRollover();
         if (state.activeSession) {
           const tKey = todayKey();
+          const todaySec = getSecondsForDate(tKey);
+          const weekSec = getWeekSeconds();
           const kpiToday = document.getElementById("kpiTodayStudy");
           const kpiWeek = document.getElementById("kpiWeekStudy");
-          if (kpiToday) kpiToday.textContent = fmtDuration(getSecondsForDate(tKey));
-          if (kpiWeek) kpiWeek.textContent = `${(getWeekSeconds() / 3600).toFixed(2)} h`;
+          if (kpiToday) kpiToday.textContent = fmtDuration(todaySec);
+          if (kpiWeek) kpiWeek.textContent = `${(weekSec / 3600).toFixed(2)} h`;
           updateTimerUI();
           if (Date.now() - lastSupabaseSyncTs >= 25000) {
             lastSupabaseSyncTs = Date.now();
@@ -2180,14 +2337,80 @@
         }
       }, 1000);
 
+      (function initMagneticBoxes() {
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion) return;
+
+        const SELECTOR = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
+        let activeBox = null;
+        let rafId = 0;
+        let pendingEvent = null;
+
+        function resetBox(el) {
+          if (!el) return;
+          el.style.setProperty("--mx", "0px");
+          el.style.setProperty("--my", "0px");
+          el.style.setProperty("--ms", "1");
+          el.style.setProperty("--glow", "0");
+        }
+
+        function applyMagnetic() {
+          rafId = 0;
+          if (!pendingEvent) return;
+          const e = pendingEvent;
+          pendingEvent = null;
+
+          const box = e.target && typeof e.target.closest === "function" ? e.target.closest(SELECTOR) : null;
+          if (box !== activeBox) {
+            resetBox(activeBox);
+            activeBox = box;
+          }
+          if (!box) return;
+
+          const rect = box.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const relX = e.clientX - rect.left;
+          const relY = e.clientY - rect.top;
+          const nx = Math.max(-0.5, Math.min(0.5, (relX / rect.width) - 0.5));
+          const ny = Math.max(-0.5, Math.min(0.5, (relY / rect.height) - 0.5));
+          const maxShift = box.classList.contains("cd-box") ? 10 : 6;
+
+          box.style.setProperty("--mx", `${(nx * maxShift).toFixed(2)}px`);
+          box.style.setProperty("--my", `${(ny * maxShift).toFixed(2)}px`);
+          box.style.setProperty("--ms", box.classList.contains("cd-box") ? "1.022" : "1.01");
+          box.style.setProperty("--px", `${relX.toFixed(1)}px`);
+          box.style.setProperty("--py", `${relY.toFixed(1)}px`);
+          box.style.setProperty("--glow", "1");
+        }
+
+        document.addEventListener("pointermove", e => {
+          if (e.pointerType && e.pointerType !== "mouse") return;
+          pendingEvent = e;
+          if (!rafId) rafId = requestAnimationFrame(applyMagnetic);
+        }, { passive: true });
+
+        document.addEventListener("pointerleave", () => {
+          pendingEvent = null;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          resetBox(activeBox);
+          activeBox = null;
+        });
+      })();
+
       setActiveTab(state.activeTab);
       renderAll();
       initPresence();
       syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
-      setInterval(() => syncMyScoreToSupabase().then(fetchRemoteLeaderboard), 30000);
+      setInterval(() => {
+        syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
+      }, 30000);
 
       if (!state.onboarded) {
-        document.getElementById("nameModal").classList.add("open");
+        const modal = document.getElementById("nameModal");
+        modal.classList.add("open");
         setTimeout(() => document.getElementById("joinNameInput").focus(), 50);
       }
     })();
