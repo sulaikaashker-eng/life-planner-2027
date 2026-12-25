@@ -2051,6 +2051,27 @@
           const ta = document.getElementById("editSubjectsTextarea");
           const lines = ta ? ta.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
           const cur = getCurrentPhase();
+          const oldSubjects = Array.isArray(cur.subjects) ? [...cur.subjects] : [];
+
+          // Preserve study hours when an existing subject name is renamed in place
+          const renameMap = new Map();
+          oldSubjects.forEach((oldName, idx) => {
+            const newName = lines[idx];
+            if (newName && newName !== oldName && !oldSubjects.includes(newName)) {
+              renameMap.set(oldName, newName);
+            }
+          });
+          if (renameMap.size) {
+            (state.studySessions || []).forEach(s => {
+              if (s && renameMap.has(s.subject)) {
+                s.subject = renameMap.get(s.subject);
+              }
+            });
+            if (state.activeSession && renameMap.has(state.activeSession.subject)) {
+              state.activeSession.subject = renameMap.get(state.activeSession.subject);
+            }
+          }
+
           cur.subjects = lines;
           if (String(cur.id) === "1") state.phase1Subjects = lines;
           if (String(cur.id) === "2") state.phase2Subjects = lines;
