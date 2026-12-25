@@ -1233,6 +1233,22 @@
         return false;
       }
 
+      // Format a Supabase ISO timestamp into a compact relative "Last seen" label
+      function formatLastSeen(lastSeenIso) {
+        if (!lastSeenIso) return "Offline";
+        const ts = Date.parse(lastSeenIso);
+        if (Number.isNaN(ts)) return "Offline";
+        const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (diffSec < 60) return "just now";
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `${hrs}h ago`;
+        const days = Math.floor(hrs / 24);
+        if (days < 7) return `${days}d ago`;
+        return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+      }
+
       async function trackMyPresence() {
         if (realtimeBlocked || !presenceChannel || !state.onboarded || !state.profile.name) return;
         const username = state.profile.name.trim();
@@ -1814,17 +1830,18 @@
           const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
           const online = p.isMe || isPlayerOnline(p.name, p.lastSeen);
           const dotClass = online ? "online" : "offline";
-          const statusText = online ? "Online" : "Offline";
+          const statusText = online ? "Online" : (p.lastSeen ? `Last seen ${formatLastSeen(p.lastSeen)}` : "Offline");
           return `
             <div class="list-item" style="${p.isMe ? "border-color:rgba(129,140,248,0.55);background:rgba(99,102,241,0.14);" : ""}">
               <div class="list-left">
                 <strong style="min-width:30px;">${medal}</strong>
                 <div>
-                  <div class="list-title" style="display:flex;align-items:center;gap:7px;">
+                  <div class="list-title" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
                     <span>${esc(p.name)}${p.isMe ? " (You)" : ""}</span>
-                    <span class="status-dot ${dotClass}" title="${statusText}" aria-label="${statusText}"></span>
+                    <span class="status-dot ${dotClass}" title="${esc(statusText)}" aria-label="${esc(statusText)}"></span>
+                    <span class="meta" style="font-weight:500;">${esc(statusText)}</span>
                   </div>
-                  <div class="meta">${statusText} · Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
+                  <div class="meta">Level ${info.level} · ${info.currentXp}/${info.neededXp} XP</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
