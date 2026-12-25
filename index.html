@@ -588,12 +588,12 @@
 
             <div class="card glass">
               <div class="section-head">
-                <div class="section-title">Today's Top 3 Non-Negotiables</div>
-                <span class="meta" id="top3Count">0/3</span>
+                <div class="section-title">Today's Non-Negotiable Work</div>
+                <span class="meta" id="top3Count">0/0 done</span>
               </div>
               <div id="top3List"></div>
               <div class="row-form">
-                <input type="text" id="top3Input" placeholder="Add a top priority for today..." style="flex:1;min-width:220px;" />
+                <input type="text" id="top3Input" placeholder="Add a non-negotiable task for today..." style="flex:1;min-width:220px;" />
                 <button type="button" class="btn primary" id="top3Add">Add</button>
               </div>
             </div>
@@ -729,7 +729,7 @@
           <div class="hero-head" style="margin-bottom:14px;">
             <div>
               <div class="hero-title">Multiplayer Leaderboard</div>
-              <div class="hero-sub">1 min study = 1 XP · Each habit done = +10 XP · Each level triples from Level 1 (50 XP).</div>
+              <div class="hero-sub">1 min study = 1 XP · Each habit done = +10 XP · Each non-negotiable done = +15 XP · Cumulative leveling from 50 XP.</div>
             </div>
           </div>
 
@@ -1124,18 +1124,16 @@
         totalXp = Math.max(0, Math.floor(totalXp || 0));
         let level = 1;
         let threshold = 50;
-        let remaining = totalXp;
-        while (remaining >= threshold) {
-          remaining -= threshold;
+        while (totalXp >= threshold) {
           level += 1;
           threshold *= 3;
         }
         return {
           level,
-          currentXp: remaining,
+          currentXp: totalXp,
           neededXp: threshold,
           totalXp,
-          pct: Math.min(100, Math.round((remaining / threshold) * 100))
+          pct: Math.min(100, Math.round((totalXp / threshold) * 100))
         };
       }
 
@@ -1155,7 +1153,8 @@
         }
         const studyXp = Math.floor(totalSec / 60);
         const doneHabitsCount = (state.habits || []).filter(h => h && h.doneToday).length;
-        return studyXp + doneHabitsCount * 10;
+        const doneNonNegCount = (state.top3 || []).filter(t => t && t.done).length;
+        return studyXp + doneHabitsCount * 10 + doneNonNegCount * 15;
       }
 
       function showToast(msg) {
@@ -1474,7 +1473,7 @@
         document.getElementById("ringArc").style.strokeDashoffset = String(circ - (circ * pct) / 100);
         document.getElementById("ringPct").textContent = `${pct}%`;
 
-        document.getElementById("top3Count").textContent = `${state.top3.length}/3`;
+        document.getElementById("top3Count").textContent = `${state.top3.filter(t => t.done).length}/${state.top3.length} done`;
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
           <div class="list-item">
             <div class="list-left">
@@ -1483,7 +1482,7 @@
             </div>
             <button type="button" class="habit-del-btn" data-del-top3="${i}">×</button>
           </div>
-        `).join("") : `<div class="empty-box">No priorities set yet. Add your Top 3 for today.</div>`;
+        `).join("") : `<div class="empty-box">No non-negotiables set yet. Add your tasks for today.</div>`;
 
         const pillars = ["Discipline", "Study", "Fitness", "Glow-Up"];
         document.getElementById("habitsGroupedGrid").innerHTML = pillars.map(pillar => {
@@ -1811,7 +1810,7 @@
       document.getElementById("top3Add").addEventListener("click", () => {
         const inp = document.getElementById("top3Input");
         const val = inp.value.trim();
-        if (!val || state.top3.length >= 3) return showToast(state.top3.length >= 3 ? "Max 3 targets per day" : "Enter a target");
+        if (!val) return showToast("Enter a non-negotiable task");
         state.top3.push({ text: val, done: false });
         inp.value = "";
         saveState();
@@ -2038,7 +2037,7 @@
         }
         saveState();
         renderAll();
-        if (t.dataset.habit) {
+        if (t.dataset.habit || t.dataset.top3 !== undefined) {
           syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
         }
       });
