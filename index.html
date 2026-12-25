@@ -1155,18 +1155,16 @@
         totalXp = Math.max(0, Math.floor(totalXp || 0));
         let level = 1;
         let threshold = 50;
-        let remaining = totalXp;
-        while (remaining >= threshold) {
-          remaining -= threshold;
+        while (totalXp >= threshold) {
           level += 1;
           threshold *= 3;
         }
         return {
           level,
-          currentXp: remaining,
+          currentXp: totalXp,
           neededXp: threshold,
           totalXp,
-          pct: Math.min(100, Math.round((remaining / threshold) * 100))
+          pct: Math.min(100, Math.round((totalXp / threshold) * 100))
         };
       }
 
