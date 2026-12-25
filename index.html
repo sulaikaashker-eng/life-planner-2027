@@ -640,20 +640,14 @@
             <div id="workoutDetail"></div>
           </div>
 
-          <div class="grid-3">
-            <div class="routine-card glass">
-              <div class="routine-title">AM Routine</div>
-              <div id="amRoutineList"></div>
-            </div>
-            <div class="routine-card glass">
-              <div class="routine-title">PM Routine</div>
-              <div id="pmRoutineList"></div>
-            </div>
-            <div class="routine-card glass">
-              <div class="routine-title">Weekly Reset</div>
-              <div id="weeklyResetList"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+            <div class="section-title" style="margin:0;">Routine Widgets</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge" id="routineWidgetsCount">3 / 6</span>
+              <button type="button" class="btn primary" id="addRoutineWidgetBtn" style="padding:6px 12px;font-size:12px;">+ Add Widget</button>
             </div>
           </div>
+          <div class="grid-3" id="routineWidgetsGrid"></div>
 
           <div class="card glass">
             <div class="section-head">
@@ -959,6 +953,38 @@
       function cloneRoutines() { return JSON.parse(JSON.stringify(DEFAULT_GLOW_ROUTINES)); }
       function cloneWorkoutSplit() { return JSON.parse(JSON.stringify(WORKOUT_SPLIT)); }
 
+      function defaultRoutineWidgets() {
+        const base = cloneRoutines();
+        return [
+          { id: "rw_am", title: "AM Routine", resetsDaily: true, items: base.am },
+          { id: "rw_pm", title: "PM Routine", resetsDaily: true, items: base.pm },
+          { id: "rw_weekly", title: "Weekly Reset", resetsDaily: false, items: base.weekly }
+        ];
+      }
+
+      function normalizeRoutineWidgets(rawWidgets, legacyGlowRoutines) {
+        if (Array.isArray(rawWidgets)) {
+          return rawWidgets.slice(0, 6).map((w, idx) => ({
+            id: w && w.id ? String(w.id) : `rw_${idx}_${Date.now()}`,
+            title: String((w && w.title) || `Routine ${idx + 1}`).trim() || `Routine ${idx + 1}`,
+            resetsDaily: w && typeof w.resetsDaily === "boolean" ? w.resetsDaily : true,
+            items: Array.isArray(w && w.items)
+              ? w.items.filter(it => it && String(it.text || "").trim()).map((it, j) => ({
+                  id: it.id ? String(it.id) : `ri_${idx}_${j}_${Date.now()}`,
+                  text: String(it.text).trim(),
+                  done: Boolean(it.done)
+                }))
+              : []
+          }));
+        }
+        const leg = normalizeGlowRoutines(legacyGlowRoutines);
+        return [
+          { id: "rw_am", title: "AM Routine", resetsDaily: true, items: leg.am },
+          { id: "rw_pm", title: "PM Routine", resetsDaily: true, items: leg.pm },
+          { id: "rw_weekly", title: "Weekly Reset", resetsDaily: false, items: leg.weekly }
+        ];
+      }
+
       function normalizeWorkoutSplit(raw) {
         const base = cloneWorkoutSplit();
         if (!Array.isArray(raw) || !raw.length) return base;
@@ -1055,6 +1081,8 @@
           phase2Subjects: [...PHASE_2_SUBJECTS],
           editingSubjects: false,
           glowRoutines: cloneRoutines(),
+          routineWidgets: defaultRoutineWidgets(),
+          editingRoutineWidget: null,
           bodyLogs: [],
           activeSession: null,
           studySessions: [],
@@ -1080,6 +1108,8 @@
               }))
             : [];
           merged.glowRoutines = normalizeGlowRoutines(parsed.glowRoutines);
+          merged.routineWidgets = normalizeRoutineWidgets(parsed.routineWidgets, parsed.glowRoutines);
+          merged.editingRoutineWidget = null;
           merged.workoutSplit = normalizeWorkoutSplit(parsed.workoutSplit);
           merged.editingWorkoutDay = null;
           merged.phase1Subjects = normalizeSubjects(parsed.phase1Subjects, PHASE_1_SUBJECTS);
@@ -1355,6 +1385,10 @@
         state.glowRoutines = normalizeGlowRoutines(state.glowRoutines);
         state.glowRoutines.am.forEach(g => { g.done = false; });
         state.glowRoutines.pm.forEach(g => { g.done = false; });
+        state.routineWidgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+        state.routineWidgets.forEach(w => {
+          if (w.resetsDaily) (w.items || []).forEach(it => { it.done = false; });
+        });
         saveState();
       }
 
@@ -1465,9 +1499,11 @@
         const goalSec = Math.max(1, (state.profile.dailyStudyGoalHrs || 4) * 3600);
         const studyScore = Math.min(1, todaySec / goalSec);
         const habitScore = state.habits.length ? doneHabits / state.habits.length : 0;
-        const routines = normalizeGlowRoutines(state.glowRoutines);
-        const amPmItems = [...routines.am, ...routines.pm];
-        const glowScore = amPmItems.length ? amPmItems.filter(g => g.done).length / amPmItems.length : 0;
+        const widgetsForScore = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+        const dailyWidgetItems = widgetsForScore
+          .filter(w => w.resetsDaily)
+          .flatMap(w => w.items || []);
+        const glowScore = dailyWidgetItems.length ? dailyWidgetItems.filter(g => g.done).length / dailyWidgetItems.length : 0;
         const pct = Math.round(((studyScore + habitScore + glowScore) / 3) * 100);
         const circ = 339.29;
         document.getElementById("ringArc").style.strokeDashoffset = String(circ - (circ * pct) / 100);
@@ -1547,9 +1583,55 @@
           </div>
         `;
 
-        renderRoutineBucket("amRoutineList", "am", routines.am);
-        renderRoutineBucket("pmRoutineList", "pm", routines.pm);
-        renderRoutineBucket("weeklyResetList", "weekly", routines.weekly);
+        const routineWidgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+        state.routineWidgets = routineWidgets;
+        const rwCountEl = document.getElementById("routineWidgetsCount");
+        const rwAddBtn = document.getElementById("addRoutineWidgetBtn");
+        if (rwCountEl) rwCountEl.textContent = `${routineWidgets.length} / 6`;
+        if (rwAddBtn) rwAddBtn.disabled = routineWidgets.length >= 6;
+
+        const rwGrid = document.getElementById("routineWidgetsGrid");
+        if (rwGrid) {
+          rwGrid.innerHTML = routineWidgets.length ? routineWidgets.map(w => {
+            const isEditing = state.editingRoutineWidget === w.id;
+            if (isEditing) {
+              return `
+                <div class="routine-card glass">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                    <span class="meta">Editing Widget</span>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="btn emerald" data-save-routine-widget="${esc(w.id)}" style="padding:5px 10px;font-size:11.5px;">Save</button>
+                      <button type="button" class="btn" data-cancel-routine-widget="1" style="padding:5px 10px;font-size:11.5px;">Cancel</button>
+                    </div>
+                  </div>
+                  <input type="text" id="editRoutineTitle-${esc(w.id)}" value="${esc(w.title)}" placeholder="Widget title..." style="width:100%;margin-bottom:8px;" />
+                  <textarea id="editRoutineItems-${esc(w.id)}" class="workout-edit-textarea" style="margin-top:0;min-height:110px;" placeholder="One item per line...">${esc((w.items || []).map(it => it.text).join("\n"))}</textarea>
+                  <label class="meta" style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;">
+                    <input type="checkbox" id="editRoutineDaily-${esc(w.id)}" ${w.resetsDaily ? "checked" : ""} />
+                    Resets daily at midnight
+                  </label>
+                </div>
+              `;
+            }
+            return `
+              <div class="routine-card glass">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+                  <div class="routine-title" style="margin:0;">${esc(w.title)}</div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" class="btn" data-edit-routine-widget="${esc(w.id)}" style="padding:4px 9px;font-size:11px;">Edit</button>
+                    <button type="button" class="habit-del-btn" data-del-routine-widget="${esc(w.id)}" title="Remove widget">×</button>
+                  </div>
+                </div>
+                ${(w.items || []).length ? (w.items || []).map(item => `
+                  <label class="routine-item">
+                    <input type="checkbox" ${item.done ? "checked" : ""} data-routine-widget="${esc(w.id)}" data-routine-id="${esc(item.id)}" />
+                    <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
+                  </label>
+                `).join("") : `<div class="empty-box">No items yet. Click <strong>Edit</strong> to add items.</div>`}
+              </div>
+            `;
+          }).join("") : `<div class="empty-box" style="grid-column:1 / -1;">All routine widgets removed. Click <strong>+ Add Widget</strong> to create one (up to 6).</div>`;
+        }
 
         document.getElementById("bodyLogList").innerHTML = state.bodyLogs.length ? `
           <div style="margin-top:12px;">
@@ -1974,6 +2056,8 @@
                 }))
               : [],
             glowRoutines: normalizeGlowRoutines(parsed.glowRoutines),
+            routineWidgets: normalizeRoutineWidgets(parsed.routineWidgets, parsed.glowRoutines),
+            editingRoutineWidget: null,
             workoutSplit: normalizeWorkoutSplit(parsed.workoutSplit),
             editingWorkoutDay: null,
             phase1Subjects: normalizeSubjects(parsed.phase1Subjects, PHASE_1_SUBJECTS),
@@ -2009,7 +2093,12 @@
           phase1Subjects: normalizeSubjects(state.phase1Subjects, PHASE_1_SUBJECTS),
           phase2Subjects: normalizeSubjects(state.phase2Subjects, PHASE_2_SUBJECTS),
           editingSubjects: false,
-          glowRoutines: cloneRoutines()
+          glowRoutines: cloneRoutines(),
+          routineWidgets: normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines).map(w => ({
+            ...w,
+            items: (w.items || []).map(it => ({ ...it, done: false }))
+          })),
+          editingRoutineWidget: null
         };
         state = Object.assign(defaultState(), keep);
         saveState();
@@ -2021,12 +2110,12 @@
         const t = e.target;
         if (t.dataset.top3 !== undefined) {
           state.top3[Number(t.dataset.top3)].done = t.checked;
-        } else if (t.dataset.habit) {
-          const h = state.habits.find(x => x.id === t.dataset.habit);
-          if (h) {
-            h.doneToday = t.checked;
-            h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1));
-          }
+        } else if (t.dataset.routineWidget && t.dataset.routineId) {
+          const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+          const widget = widgets.find(w => w.id === t.dataset.routineWidget);
+          const item = widget ? (widget.items || []).find(x => x.id === t.dataset.routineId) : null;
+          if (item) item.done = t.checked;
+          state.routineWidgets = widgets;
         } else if (t.dataset.routine && t.dataset.routineId) {
           const routines = normalizeGlowRoutines(state.glowRoutines);
           const item = (routines[t.dataset.routine] || []).find(x => x.id === t.dataset.routineId);
@@ -2122,6 +2211,44 @@
         } else if (b.dataset.toggleWorkout) {
           const d = b.dataset.toggleWorkout;
           state.workoutDone = Object.assign({}, state.workoutDone, { [d]: !state.workoutDone[d] });
+        } else if (b.id === "addRoutineWidgetBtn") {
+          const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+          if (widgets.length >= 6) return showToast("Maximum 6 widgets allowed");
+          const newId = "rw_" + Date.now();
+          widgets.push({ id: newId, title: `New Routine ${widgets.length + 1}`, resetsDaily: true, items: [] });
+          state.routineWidgets = widgets;
+          state.editingRoutineWidget = newId;
+          showToast("Widget added — customize it now");
+        } else if (b.dataset.editRoutineWidget) {
+          state.editingRoutineWidget = b.dataset.editRoutineWidget;
+        } else if (b.dataset.cancelRoutineWidget) {
+          state.editingRoutineWidget = null;
+        } else if (b.dataset.saveRoutineWidget) {
+          const wid = b.dataset.saveRoutineWidget;
+          const widgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines);
+          const target = widgets.find(w => w.id === wid);
+          if (!target) return;
+          const titleEl = document.getElementById(`editRoutineTitle-${wid}`);
+          const itemsEl = document.getElementById(`editRoutineItems-${wid}`);
+          const dailyEl = document.getElementById(`editRoutineDaily-${wid}`);
+          const nextTitle = titleEl ? titleEl.value.trim() : target.title;
+          if (!nextTitle) return showToast("Widget title cannot be empty");
+          const lines = itemsEl ? itemsEl.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
+          const oldDoneMap = new Map((target.items || []).map(it => [it.text, it]));
+          target.title = nextTitle;
+          target.resetsDaily = dailyEl ? Boolean(dailyEl.checked) : target.resetsDaily;
+          target.items = lines.map((text, idx) => {
+            const prev = oldDoneMap.get(text);
+            return prev ? { ...prev, text } : { id: `ri_${wid}_${idx}_${Date.now()}`, text, done: false };
+          });
+          state.routineWidgets = widgets;
+          state.editingRoutineWidget = null;
+          showToast(`${nextTitle} saved`);
+        } else if (b.dataset.delRoutineWidget) {
+          const wid = b.dataset.delRoutineWidget;
+          state.routineWidgets = normalizeRoutineWidgets(state.routineWidgets, state.glowRoutines).filter(w => w.id !== wid);
+          if (state.editingRoutineWidget === wid) state.editingRoutineWidget = null;
+          showToast("Widget removed");
         } else if (b.dataset.delTop3 !== undefined) {
           state.top3.splice(Number(b.dataset.delTop3), 1);
         } else if (b.dataset.delHabit) {
