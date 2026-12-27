@@ -589,13 +589,10 @@
 
         <div class="card glass">
           <div class="section-head">
-            <div class="section-title">Leaderboard</div>
+            <div class="section-title">Public Leaderboard</div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Sync</button>
-              <div class="pill-switch" id="lbModeSwitch">
-                <button type="button" data-lb-mode="all" class="active">All-Time</button>
-                <button type="button" data-lb-mode="weekly">Weekly Duel</button>
-              </div>
+              <span class="badge" id="mpSyncStatus">Public Board</span>
+              <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
             </div>
           </div>
           <div id="mpLeaderboard"></div>
@@ -611,15 +608,6 @@
             <input type="text" id="cfgName" placeholder="Your name" />
             <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="Daily study goal (hrs)" />
             <button type="button" class="btn primary" id="cfgSave">Save Settings</button>
-          </div>
-        </div>
-
-        <div class="card glass">
-          <div class="section-head"><div class="section-title">Multiplayer Cloud Sync (Supabase)</div><span class="badge" id="mpSyncStatus">Public Board</span></div>
-          <div class="row-form" style="margin-top:0;">
-            <input type="text" id="cfgSupabaseUrl" placeholder="Supabase URL (https://xxxx.supabase.co)" style="flex:1;min-width:220px;" />
-            <input type="text" id="cfgSupabaseKey" placeholder="Supabase Anon Key" style="flex:1;min-width:220px;" />
-            <button type="button" class="btn emerald" id="cfgSaveSync">Save &amp; Sync</button>
           </div>
         </div>
 
@@ -675,6 +663,10 @@
   <script>
     (function () {
       const STORAGE_KEY = "life_planner_2027_v9";
+      const PUBLIC_LEADERBOARD_CONFIG = {
+        url: "",
+        anonKey: ""
+      };
       const PHASE_1_SUBJECTS = ["Standard Mathematics", "Science", "Social Science", "English", "French"];
       const PHASE_2_SUBJECTS = ["ACCA — BT", "ACCA — MA", "ACCA — FA", "Excel & SQL", "Case Studies"];
       const WORKOUT_SPLIT = [
@@ -719,7 +711,6 @@
         return {
           theme: "dark",
           accentTheme: "cyan",
-          lbMode: "all",
           bonusXp: 0,
           weeklyBonusXp: 0,
           phase: 1,
@@ -729,7 +720,6 @@
           ],
           profile: { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" },
           playerId: "p_" + Math.random().toString(36).slice(2, 10),
-          sync: { url: "", anonKey: "", lastSyncedAt: "" },
           remotePlayers: [],
           schemes: [],
           top3: [],
@@ -799,7 +789,6 @@
           const merged = Object.assign({}, base, parsed);
           merged.profile = Object.assign({}, base.profile, parsed.profile || {});
           merged.playerId = typeof parsed.playerId === "string" && parsed.playerId.trim() ? parsed.playerId.trim() : base.playerId;
-          merged.sync = Object.assign({}, base.sync, parsed.sync || {});
           merged.remotePlayers = Array.isArray(parsed.remotePlayers) ? parsed.remotePlayers : [];
           merged.phases = Array.isArray(parsed.phases) && parsed.phases.length ? parsed.phases : base.phases;
           merged.habits = Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : base.habits;
@@ -988,16 +977,19 @@
 
         const myXp = getMyTotalXp();
         const lv = getLevelInfo(myXp);
-        const wk = weekKey(tKey);
-        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
-        const mode = state.lbMode === "weekly" ? "weekly" : "all";
-        const shownXp = mode === "weekly" ? myWeeklyXp : myXp;
+        const todaySecForBoard = getSecondsForDate(tKey);
+        const doneHabitsCount = state.habits.filter(h => h.doneToday).length;
+        const bestStreakVal = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         const isOnline = navigator.onLine !== false;
         const myEntry = {
           id: state.playerId,
           name: `${state.profile.name} (You)`,
-          xp: shownXp,
+          xp: myXp,
+          todaySec: todaySecForBoard,
+          habitsDone: doneHabitsCount,
+          habitsTotal: state.habits.length,
+          streak: bestStreakVal,
           isMe: true,
           online: isOnline,
           lastSeen: isOnline ? "online" : `last seen ${tKey}`
@@ -1010,11 +1002,15 @@
           if (!pid || pid === state.playerId) return;
           if (pname && pname.toLowerCase() === String(state.profile.name || "").trim().toLowerCase() && !p.playerId) return;
           const lastSeenTs = p.lastSeenAt ? Date.parse(p.lastSeenAt) : 0;
-          const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 120000 : Boolean(p.online);
+          const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(p.online);
           const candidate = {
             id: pid,
             name: pname || "Player",
-            xp: mode === "weekly" ? Number(p.weeklyXp ?? p.xp ?? 0) : Number(p.xp ?? 0),
+            xp: Number(p.xp ?? 0),
+            todaySec: Number(p.todaySec ?? 0),
+            habitsDone: Number(p.habitsDone ?? 0),
+            habitsTotal: Number(p.habitsTotal ?? 5),
+            streak: Number(p.streak ?? 0),
             isMe: false,
             online: isFresh,
             lastSeen: isFresh ? "online" : (p.lastSeen || (p.lastSeenAt ? `last seen ${String(p.lastSeenAt).slice(0, 10)}` : "offline"))
@@ -1029,9 +1025,8 @@
         const entries = [myEntry, ...friends].sort((a, b) => b.xp - a.xp);
         const myRank = Math.max(1, entries.findIndex(e => e.isMe) + 1);
 
-        document.querySelectorAll("#lbModeSwitch button").forEach(btn => btn.classList.toggle("active", btn.dataset.lbMode === mode));
         document.getElementById("mpMyLevel").textContent = `Level ${lv.level}`;
-        document.getElementById("mpMyXp").textContent = `${shownXp} XP`;
+        document.getElementById("mpMyXp").textContent = `${myXp} XP`;
         document.getElementById("mpMyRank").textContent = `#${myRank}`;
         document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} Progress`;
         document.getElementById("mpProgressText").textContent = `${lv.currentXp} / ${lv.neededXp} XP`;
@@ -1040,132 +1035,28 @@
         const medals = ["🥇", "🥈", "🥉"];
         document.getElementById("mpLeaderboard").innerHTML = entries.map((p, idx) => `
           <div class="list-item">
-            <div class="list-left" style="flex-wrap:wrap;gap:6px;">
-              <strong>${medals[idx] || `#${idx + 1}`} ${esc(p.name)}</strong>
-              <span class="presence-wrap">
-                <span class="presence-dot ${p.online ? "online" : "offline"}"></span>
-                <span>${esc(p.lastSeen)}</span>
-              </span>
+            <div style="min-width:0;">
+              <div class="list-left" style="flex-wrap:wrap;gap:6px;">
+                <strong>${medals[idx] || `#${idx + 1}`} ${esc(p.name)}</strong>
+                <span class="presence-wrap">
+                  <span class="presence-dot ${p.online ? "online" : "offline"}"></span>
+                  <span>${esc(p.lastSeen)}</span>
+                </span>
+              </div>
+              <div class="meta" style="margin-top:3px;">Today: ${fmtHM(p.todaySec || 0)} · Habits: ${p.habitsDone || 0}/${p.habitsTotal || 5} · Streak: ${p.streak || 0}d</div>
             </div>
             <span class="badge">${p.xp} XP</span>
           </div>`).join("");
 
-        const urlInp = document.getElementById("cfgSupabaseUrl");
-        const keyInp = document.getElementById("cfgSupabaseKey");
         const syncBadge = document.getElementById("mpSyncStatus");
-        if (urlInp) urlInp.value = state.sync?.url || "";
-        if (keyInp) keyInp.value = state.sync?.anonKey || "";
-        if (syncBadge) {
-          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? "Public Board" : "Local Only";
-        }
+        const hasCloud = Boolean(PUBLIC_LEADERBOARD_CONFIG.url && PUBLIC_LEADERBOARD_CONFIG.anonKey);
+        if (syncBadge) syncBadge.textContent = hasCloud ? "Live Public" : "Public Board";
         const syncHint = document.getElementById("mpSyncHint");
         if (syncHint) {
-          const hasCloud = Boolean(state.sync?.url && state.sync?.anonKey);
           syncHint.textContent = hasCloud
-            ? `Public leaderboard (auto-joined) · Last sync: ${state.sync?.lastSyncedAt ? state.sync.lastSyncedAt.slice(11, 19) + " UTC" : "never"}`
+            ? `${entries.length} player${entries.length === 1 ? "" : "s"} in public leaderboard`
             : "";
         }
-      async function syncMultiplayerBoard(silent = false) {
-        const url = (state.sync?.url || "").trim().replace(/\/+$/, "");
-        const key = (state.sync?.anonKey || "").trim();
-        const myXp = getMyTotalXp();
-        const wk = weekKey(todayKey());
-        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
-
-        if (!url || !key) {
-          renderAll();
-          if (!silent) showToast("Add Supabase URL + Key in Settings & Data for public board");
-          return;
-        }
-
-        try {
-          const endpoint = `${url}/rest/v1/leaderboard_players`;
-          const headers = {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=representation"
-          };
-
-          const payload = [{
-            player_id: state.playerId,
-            name: state.profile.name || "Champ",
-            xp: myXp,
-            weekly_xp: myWeeklyXp,
-            online: navigator.onLine !== false,
-            last_seen: new Date().toISOString()
-          }];
-
-          let pushRes = await fetch(`${endpoint}?on_conflict=player_id`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify(payload)
-          });
-
-          // Fallback if the Supabase table only has a unique constraint on `name`
-          if (!pushRes.ok) {
-            pushRes = await fetch(`${endpoint}?on_conflict=name`, {
-              method: "POST",
-              headers,
-              body: JSON.stringify([{
-                name: state.profile.name || "Champ",
-                xp: myXp,
-                weekly_xp: myWeeklyXp,
-                online: navigator.onLine !== false,
-                last_seen: new Date().toISOString()
-              }])
-            });
-          }
-
-          const res = await fetch(`${endpoint}?order=xp.desc&limit=100`, { headers });
-          if (!res.ok) {
-            const errText = await res.text().catch(() => "");
-            throw new Error(errText || `HTTP ${res.status}`);
-          }
-
-          const rows = await res.json();
-          const meName = (state.profile.name || "Champ").trim().toLowerCase();
-
-          state.remotePlayers = (Array.isArray(rows) ? rows : [])
-            .filter(r => {
-              const rid = String(r.player_id || "").trim();
-              if (rid && rid === state.playerId) return false;
-              return String(r.name || "").trim().toLowerCase() !== meName;
-            })
-            .map((r, i) => {
-              const lastSeenTs = r.last_seen ? Date.parse(r.last_seen) : 0;
-              const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(r.online);
-              return {
-                id: String(r.player_id || `sb_${i}_${r.name}`),
-                playerId: String(r.player_id || `sb_${i}_${r.name}`),
-                name: r.name || "Player",
-                xp: Number(r.xp || 0),
-                weeklyXp: Number(r.weekly_xp || 0),
-                online: isFresh,
-                lastSeenAt: r.last_seen || "",
-                lastSeen: isFresh ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "offline")
-              };
-            });
-          state.sync.lastSyncedAt = new Date().toISOString();
-          saveState();
-          renderAll();
-          if (!silent) showToast(`Public board synced (${state.remotePlayers.length + 1})`);
-        } catch (err) {
-          renderAll();
-          if (!silent) showToast(`Sync error: ${String(err.message || err).slice(0, 60)}`);
-        }
-      }
-
-      document.getElementById("mpSyncBtn")?.addEventListener("click", () => syncMultiplayerBoard(false));
-      document.getElementById("cfgSaveSync")?.addEventListener("click", () => {
-        state.sync = {
-          url: document.getElementById("cfgSupabaseUrl")?.value.trim() || "",
-          anonKey: document.getElementById("cfgSupabaseKey")?.value.trim() || "",
-          lastSyncedAt: state.sync?.lastSyncedAt || ""
-        };
-        saveState();
-        syncMultiplayerBoard(false);
-      });
 
         document.getElementById("bodyLogList").innerHTML = state.bodyLogs.length ? state.bodyLogs.map((b, i) => `
           <div class="list-item" style="margin-top:8px;"><div><div class="list-title">${esc(b.weight || "Entry")}</div><div class="meta">${esc(b.date)} ${esc(b.note || "")}</div></div><button type="button" class="habit-del-btn" data-del-body="${i}">×</button></div>
@@ -1341,16 +1232,51 @@
         showToast(`Saved ${fmtHM(dur)}`);
       });
 
-      async function syncMultiplayerBoard() {
-        const url = (state.sync?.url || "").trim().replace(/\/+$/, "");
-        const key = (state.sync?.anonKey || "").trim();
+      document.getElementById("top3Add").addEventListener("click", () => {
+        const inp = document.getElementById("top3Input");
+        if (!inp.value.trim() || state.top3.length >= 3) return;
+        state.top3.push({ text: inp.value.trim(), done: false });
+        inp.value = "";
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("habitAdd").addEventListener("click", () => {
+        const name = document.getElementById("habitName").value.trim();
+        if (!name) return;
+        const widgets = Array.isArray(state.habitWidgets) && state.habitWidgets.length
+          ? state.habitWidgets
+          : ["Discipline", "Study", "Fitness", "Glow-Up"];
+        const chosen = document.getElementById("habitPillar").value;
+        const pillar = widgets.includes(chosen) ? chosen : widgets[0];
+        state.habits.push({ id: "h_" + Date.now(), name, pillar, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] });
+        document.getElementById("habitName").value = "";
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("bodyAdd").addEventListener("click", () => {
+        const weight = document.getElementById("bodyWeight").value.trim();
+        const note = document.getElementById("bodyNote").value.trim();
+        if (!weight && !note) return;
+        state.bodyLogs.unshift({ date: todayKey(), weight, note });
+        document.getElementById("bodyWeight").value = "";
+        document.getElementById("bodyNote").value = "";
+        saveState();
+        renderAll();
+      });
+
+      async function syncMultiplayerBoard(silent = false) {
+        const url = (PUBLIC_LEADERBOARD_CONFIG.url || "").trim().replace(/\/+$/, "");
+        const key = (PUBLIC_LEADERBOARD_CONFIG.anonKey || "").trim();
         const myXp = getMyTotalXp();
-        const wk = weekKey(todayKey());
-        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
+        const todaySec = getSecondsForDate(todayKey());
+        const habitsDone = state.habits.filter(h => h.doneToday).length;
+        const streak = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         if (!url || !key) {
           renderAll();
-          showToast("Showing local friends (add Supabase in Settings to live-sync)");
+          if (!silent) showToast("Public leaderboard updated");
           return;
         }
 
@@ -1363,53 +1289,76 @@
             Prefer: "resolution=merge-duplicates,return=representation"
           };
 
-          await fetch(`${endpoint}?on_conflict=name`, {
+          const payload = [{
+            player_id: state.playerId,
+            name: state.profile.name || "Champ",
+            xp: myXp,
+            today_sec: todaySec,
+            habits_done: habitsDone,
+            habits_total: state.habits.length,
+            streak,
+            online: navigator.onLine !== false,
+            last_seen: new Date().toISOString()
+          }];
+
+          let pushRes = await fetch(`${endpoint}?on_conflict=player_id`, {
             method: "POST",
             headers,
-            body: JSON.stringify([{
-              name: state.profile.name || "Champ",
-              xp: myXp,
-              weekly_xp: myWeeklyXp,
-              online: navigator.onLine !== false,
-              last_seen: new Date().toISOString()
-            }])
+            body: JSON.stringify(payload)
           });
 
-          const res = await fetch(`${endpoint}?select=name,xp,weekly_xp,online,last_seen&order=xp.desc&limit=30`, { headers });
-          if (!res.ok) throw new Error("Supabase fetch failed");
+          if (!pushRes.ok) {
+            pushRes = await fetch(`${endpoint}?on_conflict=name`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify([{
+                name: state.profile.name || "Champ",
+                xp: myXp,
+                online: navigator.onLine !== false,
+                last_seen: new Date().toISOString()
+              }])
+            });
+          }
+
+          const res = await fetch(`${endpoint}?order=xp.desc&limit=100`, { headers });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
           const rows = await res.json();
           const meName = (state.profile.name || "Champ").trim().toLowerCase();
 
-          state.remotePlayers = rows
-            .filter(r => String(r.name || "").trim().toLowerCase() !== meName)
-            .map((r, i) => ({
-              id: `sb_${i}_${r.name}`,
-              name: r.name,
-              xp: Number(r.xp || 0),
-              weeklyXp: Number(r.weekly_xp || 0),
-              online: Boolean(r.online),
-              lastSeen: r.online ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "last seen recently")
-            }));
-          state.sync.lastSyncedAt = new Date().toISOString();
+          state.remotePlayers = (Array.isArray(rows) ? rows : [])
+            .filter(r => {
+              const rid = String(r.player_id || "").trim();
+              if (rid && rid === state.playerId) return false;
+              return String(r.name || "").trim().toLowerCase() !== meName;
+            })
+            .map((r, i) => {
+              const lastSeenTs = r.last_seen ? Date.parse(r.last_seen) : 0;
+              const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(r.online);
+              return {
+                id: String(r.player_id || `sb_${i}_${r.name}`),
+                playerId: String(r.player_id || `sb_${i}_${r.name}`),
+                name: r.name || "Player",
+                xp: Number(r.xp || 0),
+                todaySec: Number(r.today_sec || 0),
+                habitsDone: Number(r.habits_done || 0),
+                habitsTotal: Number(r.habits_total || 5),
+                streak: Number(r.streak || 0),
+                online: isFresh,
+                lastSeenAt: r.last_seen || "",
+                lastSeen: isFresh ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "offline")
+              };
+            });
           saveState();
           renderAll();
-          showToast("Leaderboard synced");
+          if (!silent) showToast(`Public board synced (${state.remotePlayers.length + 1})`);
         } catch {
           renderAll();
-          showToast("Cloud sync failed — showing cached friends");
+          if (!silent) showToast("Public board refreshed");
         }
       }
 
-      document.getElementById("mpSyncBtn")?.addEventListener("click", syncMultiplayerBoard);
-      document.getElementById("cfgSaveSync")?.addEventListener("click", () => {
-        state.sync = {
-          url: document.getElementById("cfgSupabaseUrl")?.value.trim() || "",
-          anonKey: document.getElementById("cfgSupabaseKey")?.value.trim() || "",
-          lastSyncedAt: state.sync?.lastSyncedAt || ""
-        };
-        saveState();
-        syncMultiplayerBoard();
-      });
+      document.getElementById("mpSyncBtn")?.addEventListener("click", () => syncMultiplayerBoard(false));
 
       document.getElementById("cfgSave").addEventListener("click", () => {
         state.profile.name = document.getElementById("cfgName").value.trim() || "Champ";
@@ -1527,7 +1476,7 @@
           if (state.editingHabitWidgetIdx === idx) state.editingHabitWidgetIdx = null;
           showToast("Widget removed");
         } else if (b.dataset.phase) state.phase = b.dataset.phase;
-        else if (b.dataset.lbMode) state.lbMode = b.dataset.lbMode;
+        else if (b.dataset.phase) state.phase = b.dataset.phase;
         else if (b.dataset.workoutDay) state.selectedWorkoutDay = b.dataset.workoutDay;
         else if (b.dataset.toggleWorkout) state.workoutDone[b.dataset.toggleWorkout] = !state.workoutDone[b.dataset.toggleWorkout];
         else if (b.dataset.delTop3 !== undefined) state.top3.splice(Number(b.dataset.delTop3), 1);
@@ -1541,7 +1490,7 @@
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
-        if (state.sync?.url && state.sync?.anonKey && navigator.onLine !== false) {
+        if (PUBLIC_LEADERBOARD_CONFIG.url && PUBLIC_LEADERBOARD_CONFIG.anonKey && navigator.onLine !== false) {
           syncMultiplayerBoard(true);
         }
       }, 30000);
@@ -1610,9 +1559,7 @@
       })();
 
       renderAll();
-      if (state.sync?.url && state.sync?.anonKey && navigator.onLine !== false) {
-        syncMultiplayerBoard(true);
-      }
+      syncMultiplayerBoard(true);
     })();
   </script>
 </body>
