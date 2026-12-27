@@ -112,6 +112,66 @@
       transition: opacity 0.28s ease;
     }
 
+    /* Transparent cursor-following magnetic sheen on cards, rows, and buttons */
+    .btn, .nav-btn, .day-pill, .habit-row, .routine-item, .list-item {
+      position: relative;
+      will-change: transform;
+      transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(var(--ms, 1));
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .btn::after, .nav-btn::after, .day-pill::after, .habit-row::after, .routine-item::after, .list-item::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: var(--glow, 0);
+      background: radial-gradient(
+        130px circle at var(--px, 50%) var(--py, 50%),
+        rgba(255, 255, 255, 0.14),
+        transparent 70%
+      );
+      transition: opacity 0.22s ease;
+    }
+
+    .magnetic-cursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 190px;
+      height: 190px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 140;
+      opacity: 0;
+      transform: translate3d(-999px, -999px, 0) scale(0.85);
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.09) 0%,
+        color-mix(in srgb, var(--accent) 14%, transparent) 42%,
+        transparent 72%
+      );
+      mix-blend-mode: screen;
+      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
+    }
+    html[data-theme="light"] .magnetic-cursor {
+      mix-blend-mode: normal;
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.36) 0%,
+        color-mix(in srgb, var(--accent) 12%, transparent) 45%,
+        transparent 72%
+      );
+    }
+    .magnetic-cursor.active {
+      opacity: 1;
+    }
+    .magnetic-cursor.snapped {
+      width: 120px;
+      height: 120px;
+    }
+
     .topbar {
       display: flex;
       align-items: center;
@@ -700,6 +760,7 @@
 
   <div class="toast" id="toast"></div>
   <div class="xp-burst" id="xpBurst">+10 XP</div>
+  <div class="magnetic-cursor" id="magneticCursor" aria-hidden="true"></div>
   <div id="nameModal" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,0.78);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
     <div class="card glass" style="max-width:420px;width:100%;margin:0;padding:24px;">
       <div class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
@@ -1395,6 +1456,97 @@
       setInterval(() => {
         if (state.activeSession) updateTimerUI();
       }, 100);
+
+      // Transparent magnetic cursor aura + per-element follow
+      (function initMagneticCursor() {
+        if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
+        const aura = document.getElementById("magneticCursor");
+        const BOX_SEL = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
+        const MAGNET_SEL = ".btn, .nav-btn, .day-pill, .habit-row, .routine-item, .list-item";
+
+        let targetX = -999, targetY = -999;
+        let curX = -999, curY = -999;
+        let activeMagnet = null;
+        let activeBox = null;
+
+        function resetEl(el) {
+          if (!el) return;
+          el.style.setProperty("--mx", "0px");
+          el.style.setProperty("--my", "0px");
+          el.style.setProperty("--ms", "1");
+          el.style.setProperty("--glow", "0");
+        }
+
+        document.addEventListener("pointermove", e => {
+          const magnet = e.target.closest(MAGNET_SEL);
+          const box = e.target.closest(BOX_SEL);
+
+          if (magnet !== activeMagnet) {
+            resetEl(activeMagnet);
+            activeMagnet = magnet;
+          }
+          if (box !== activeBox) {
+            resetEl(activeBox);
+            activeBox = box;
+          }
+
+          if (box) {
+            const r = box.getBoundingClientRect();
+            const relX = e.clientX - r.left;
+            const relY = e.clientY - r.top;
+            const nx = (relX / r.width) - 0.5;
+            const ny = (relY / r.height) - 0.5;
+            box.style.setProperty("--mx", `${(nx * 6).toFixed(2)}px`);
+            box.style.setProperty("--my", `${(ny * 6).toFixed(2)}px`);
+            box.style.setProperty("--ms", "1.008");
+            box.style.setProperty("--px", `${relX.toFixed(1)}px`);
+            box.style.setProperty("--py", `${relY.toFixed(1)}px`);
+            box.style.setProperty("--glow", "1");
+          }
+
+          if (magnet) {
+            const r = magnet.getBoundingClientRect();
+            const relX = e.clientX - r.left;
+            const relY = e.clientY - r.top;
+            const nx = (relX / r.width) - 0.5;
+            const ny = (relY / r.height) - 0.5;
+            const pull = magnet.classList.contains("btn") || magnet.classList.contains("nav-btn") ? 8 : 4;
+            magnet.style.setProperty("--mx", `${(nx * pull).toFixed(2)}px`);
+            magnet.style.setProperty("--my", `${(ny * pull).toFixed(2)}px`);
+            magnet.style.setProperty("--ms", "1.02");
+            magnet.style.setProperty("--px", `${relX.toFixed(1)}px`);
+            magnet.style.setProperty("--py", `${relY.toFixed(1)}px`);
+            magnet.style.setProperty("--glow", "1");
+            targetX = r.left + r.width * 0.5 + nx * 18;
+            targetY = r.top + r.height * 0.5 + ny * 18;
+            aura?.classList.add("active", "snapped");
+          } else {
+            targetX = e.clientX;
+            targetY = e.clientY;
+            aura?.classList.add("active");
+            aura?.classList.remove("snapped");
+          }
+        }, { passive: true });
+
+        document.addEventListener("pointerleave", () => {
+          resetEl(activeMagnet);
+          resetEl(activeBox);
+          activeMagnet = null;
+          activeBox = null;
+          aura?.classList.remove("active", "snapped");
+        });
+
+        function tick() {
+          if (aura) {
+            curX += (targetX - curX) * 0.22;
+            curY += (targetY - curY) * 0.22;
+            const size = aura.classList.contains("snapped") ? 60 : 95;
+            aura.style.transform = `translate3d(${(curX - size).toFixed(1)}px, ${(curY - size).toFixed(1)}px, 0)`;
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
 
       renderAll();
     })();
