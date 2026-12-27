@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-accent="cyan">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,8 +16,10 @@
       --text-primary: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-2: #10b981;
+      --accent: #00e5ff;
+      --accent-2: #00ffa3;
+      --accent-rgb: 0, 229, 255;
+      --accent-2-rgb: 0, 255, 163;
       --warn: #f59e0b;
       --cyan: #38bdf8;
       --danger: #ef4444;
@@ -25,6 +27,31 @@
       --radius-lg: 20px;
       --radius-md: 15px;
       --radius-sm: 11px;
+    }
+
+    html[data-accent="cyan"] {
+      --accent: #00e5ff;
+      --accent-2: #00ffa3;
+      --accent-rgb: 0, 229, 255;
+      --accent-2-rgb: 0, 255, 163;
+    }
+    html[data-accent="violet"] {
+      --accent: #8b5cf6;
+      --accent-2: #ec4899;
+      --accent-rgb: 139, 92, 246;
+      --accent-2-rgb: 236, 72, 153;
+    }
+    html[data-accent="amber"] {
+      --accent: #f59e0b;
+      --accent-2: #fde047;
+      --accent-rgb: 245, 158, 11;
+      --accent-2-rgb: 253, 224, 71;
+    }
+    html[data-accent="crimson"] {
+      --accent: #f43f5e;
+      --accent-2: #fb923c;
+      --accent-rgb: 244, 63, 94;
+      --accent-2-rgb: 251, 146, 60;
     }
 
     html[data-theme="light"] {
@@ -44,21 +71,21 @@
     body {
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
       background:
-        radial-gradient(circle at 8% 18%, rgba(79, 70, 229, 0.34), transparent 36%),
-        radial-gradient(circle at 92% 28%, rgba(16, 185, 129, 0.24), transparent 38%),
-        radial-gradient(circle at 52% 96%, rgba(245, 158, 11, 0.20), transparent 34%),
+        radial-gradient(circle at 8% 18%, rgba(var(--accent-rgb), 0.24), transparent 36%),
+        radial-gradient(circle at 92% 28%, rgba(var(--accent-2-rgb), 0.18), transparent 38%),
+        radial-gradient(circle at 52% 96%, rgba(245, 158, 11, 0.14), transparent 34%),
         linear-gradient(125deg, #06091a 0%, #071324 52%, #051c1c 100%);
       color: var(--text-primary);
       min-height: 100vh;
       overflow-x: hidden;
-      transition: color 0.25s ease;
+      transition: color 0.25s ease, background 0.35s ease;
     }
 
     html[data-theme="light"] body {
       background:
-        radial-gradient(circle at 10% 15%, rgba(99, 102, 241, 0.24), transparent 40%),
-        radial-gradient(circle at 92% 25%, rgba(16, 185, 129, 0.20), transparent 42%),
-        radial-gradient(circle at 55% 95%, rgba(245, 158, 11, 0.18), transparent 38%),
+        radial-gradient(circle at 10% 15%, rgba(var(--accent-rgb), 0.18), transparent 40%),
+        radial-gradient(circle at 92% 25%, rgba(var(--accent-2-rgb), 0.16), transparent 42%),
+        radial-gradient(circle at 55% 95%, rgba(245, 158, 11, 0.12), transparent 38%),
         linear-gradient(135deg, #eef2ff 0%, #e6f4f1 100%);
     }
 
@@ -91,14 +118,14 @@
       background: radial-gradient(
         260px circle at var(--px, 50%) var(--py, 50%),
         rgba(255, 255, 255, 0.14),
-        rgba(99, 102, 241, 0.09) 38%,
+        rgba(var(--accent-rgb), 0.11) 38%,
         transparent 72%
       );
       transition: opacity 0.28s ease;
     }
 
     .cd-box:hover, .card:hover, .habit-group-card:hover, .routine-card:hover, .habits-add-bar:hover {
-      border-color: rgba(165, 180, 252, 0.42);
+      border-color: rgba(var(--accent-rgb), 0.42);
       box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
@@ -119,8 +146,8 @@
     }
     .nav-btn:hover { background: var(--glass-highlight); color: var(--text-primary); }
     .nav-btn.active {
-      background: rgba(99, 102, 241, 0.26);
-      border-color: rgba(129, 140, 248, 0.55);
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.55);
       color: var(--text-primary);
     }
 
@@ -146,21 +173,47 @@
     .topbar-right { display: flex; align-items: center; gap: 10px; }
     .topbar-mini-badge {
       width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #041016;
     }
     .topbar-pill {
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      border: 1px solid rgba(129, 140, 248, 0.35);
-      background: rgba(99, 102, 241, 0.16);
-      color: #c7d2fe;
+      border: 1px solid rgba(var(--accent-rgb), 0.4);
+      background: rgba(var(--accent-rgb), 0.14);
+      color: var(--accent);
     }
-    html[data-theme="light"] .topbar-pill { color: #3730a3; }
+    html[data-theme="light"] .topbar-pill { color: #0f172a; }
 
-    .main { padding: 24px 28px 52px; max-width: 1220px; width: 100%; margin: 0 auto; position: relative; z-index: 1; }
+    .accent-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(9, 17, 34, 0.55);
+    }
+    html[data-theme="light"] .accent-dots { background: rgba(255, 255, 255, 0.8); }
+    .accent-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .accent-dot:hover { transform: scale(1.15); }
+    .accent-dot.active { border-color: #fff; box-shadow: 0 0 8px currentColor; }
+    html[data-theme="light"] .accent-dot.active { border-color: #0f172a; }
+    .accent-dot[data-set-accent="cyan"] { background: linear-gradient(135deg, #00e5ff, #00ffa3); color: #00e5ff; }
+    .accent-dot[data-set-accent="violet"] { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #8b5cf6; }
+    .accent-dot[data-set-accent="amber"] { background: linear-gradient(135deg, #f59e0b, #fde047); color: #f59e0b; }
+    .accent-dot[data-set-accent="crimson"] { background: linear-gradient(135deg, #f43f5e, #fb923c); color: #f43f5e; }
+
+    .main { padding: 24px 28px 64px; max-width: 1220px; width: 100%; margin: 0 auto; position: relative; z-index: 1; }
 
     .hero-head {
       display: flex;
@@ -192,7 +245,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .pill-switch button.active { background: #6366f1; color: #fff; }
+    .pill-switch button.active { background: var(--accent); color: #041016; }
 
     .btn {
       border: 1px solid var(--glass-border);
@@ -203,13 +256,13 @@
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     html[data-theme="light"] .btn { background: rgba(255, 255, 255, 0.86); }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(148, 163, 184, 0.45); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(var(--accent-rgb), 0.55); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn.primary { background: #6366f1; border-color: transparent; color: #fff; }
-    .btn.emerald { background: #10b981; border-color: transparent; color: #03261d; }
+    .btn.primary { background: var(--accent); border-color: transparent; color: #041016; }
+    .btn.emerald { background: var(--accent-2); border-color: transparent; color: #03261d; }
     .btn.warn { background: #f59e0b; border-color: transparent; color: #1f1300; }
     .btn.danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
     html[data-theme="light"] .btn.danger { color: #b91c1c; }
@@ -247,8 +300,8 @@
 
     .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
     .kpi-val { font-size: 24px; font-weight: 800; margin-top: 8px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .kpi-val.emerald { color: #34d399; }
-    .kpi-val.indigo { color: #818cf8; }
+    .kpi-val.emerald { color: var(--accent-2); }
+    .kpi-val.indigo { color: var(--accent); }
     .kpi-val.amber { color: #fbbf24; }
     .kpi-val.cyan { color: #38bdf8; }
 
@@ -325,7 +378,7 @@
     html[data-theme="light"] input, html[data-theme="light"] select, html[data-theme="light"] textarea {
       background: rgba(255, 255, 255, 0.9);
     }
-    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #6366f1; cursor: pointer; flex-shrink: 0; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 
     .row-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
     .field-group { display: flex; align-items: center; gap: 8px; }
@@ -364,7 +417,7 @@
     .habit-row-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .dots-7 { display: inline-flex; gap: 3.5px; align-items: center; }
     .dot-7 { width: 6px; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.32); }
-    .dot-7.on { background: #34d399; }
+    .dot-7.on { background: var(--accent-2); }
     .habit-streak { font-size: 12px; font-weight: 700; color: #fbbf24; min-width: 22px; text-align: right; }
     .habit-del-btn {
       width: 24px; height: 24px; border-radius: 999px;
@@ -399,7 +452,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .day-pill.active { background: #6366f1; border-color: transparent; color: #fff; }
+    .day-pill.active { background: var(--accent); border-color: transparent; color: #041016; }
     .workout-detail-box {
       padding: 18px 20px;
       border-radius: var(--radius-md);
@@ -412,8 +465,7 @@
     }
     html[data-theme="light"] .workout-detail-box,
     html[data-theme="light"] .day-pill { background: rgba(255, 255, 255, 0.74); }
-    .workout-detail-title { font-size: 15px; font-weight: 800; color: #818cf8; margin-bottom: 10px; }
-    html[data-theme="light"] .workout-detail-title { color: #4f46e5; }
+    .workout-detail-title { font-size: 15px; font-weight: 800; color: var(--accent); margin-bottom: 10px; }
     .workout-detail-title.done { text-decoration: line-through; opacity: 0.7; }
     .workout-exercises { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
     .workout-exercises li::before { content: "• "; color: var(--text-muted); margin-right: 4px; }
@@ -442,9 +494,7 @@
     .routine-item:last-child { margin-bottom: 0; }
     .body-log-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-    .timer-display { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-
-    /* Futuristic Chronometer Dial */
+    /* Futuristic Studymeter Dial */
     .chrono-wrap {
       display: flex;
       flex-direction: column;
@@ -453,8 +503,8 @@
       padding: 10px 8px 4px;
       border-radius: 16px;
       background:
-        radial-gradient(circle at 50% 42%, rgba(0, 229, 255, 0.10), transparent 58%),
-        radial-gradient(circle at 50% 50%, rgba(0, 255, 163, 0.06), transparent 72%);
+        radial-gradient(circle at 50% 42%, rgba(var(--accent-rgb), 0.12), transparent 58%),
+        radial-gradient(circle at 50% 50%, rgba(var(--accent-2-rgb), 0.08), transparent 72%);
     }
     .chrono-dial {
       position: relative;
@@ -465,11 +515,7 @@
       margin: 4px auto 12px;
       user-select: none;
     }
-    .chrono-svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
+    .chrono-svg { width: 100%; height: 100%; overflow: visible; }
     .chrono-outer-1 {
       transform-origin: 150px 150px;
       animation: chronoSpinCW 36s linear infinite;
@@ -481,18 +527,16 @@
       animation-play-state: paused;
     }
     .chrono-dial.is-running .chrono-outer-1,
-    .chrono-dial.is-running .chrono-outer-2 {
-      animation-play-state: running;
-    }
+    .chrono-dial.is-running .chrono-outer-2 { animation-play-state: running; }
     @keyframes chronoSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes chronoSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 
     .chrono-arc {
       transition: stroke-dashoffset 0.12s linear;
-      filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.85));
+      filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.85));
     }
     .chrono-tip {
-      filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 12px rgba(0, 229, 255, 0.9));
+      filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.9));
       transition: cx 0.12s linear, cy 0.12s linear;
     }
     .chrono-center {
@@ -510,8 +554,8 @@
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.22em;
-      color: #00ffa3;
-      text-shadow: 0 0 10px rgba(0, 255, 163, 0.45);
+      color: var(--accent-2);
+      text-shadow: 0 0 10px rgba(var(--accent-2-rgb), 0.45);
       margin-bottom: 6px;
     }
     .chrono-time {
@@ -528,16 +572,13 @@
       letter-spacing: 0.04em;
       text-shadow: 0 0 16px rgba(255, 255, 255, 0.28);
     }
-    html[data-theme="light"] .chrono-main {
-      color: #0f172a;
-      text-shadow: none;
-    }
+    html[data-theme="light"] .chrono-main { color: #0f172a; text-shadow: none; }
     .chrono-sub {
       font-size: 17px;
       font-weight: 800;
-      color: #00ffa3;
+      color: var(--accent-2);
       margin-left: 2px;
-      text-shadow: 0 0 10px rgba(0, 255, 163, 0.5);
+      text-shadow: 0 0 10px rgba(var(--accent-2-rgb), 0.5);
     }
     .chrono-pill {
       margin-top: 12px;
@@ -553,10 +594,10 @@
       transition: all 0.2s ease;
     }
     .chrono-pill.counting {
-      color: #00ffa3;
-      border-color: rgba(0, 255, 163, 0.65);
-      background: rgba(0, 255, 163, 0.10);
-      box-shadow: 0 0 14px rgba(0, 255, 163, 0.25);
+      color: var(--accent-2);
+      border-color: rgba(var(--accent-2-rgb), 0.65);
+      background: rgba(var(--accent-2-rgb), 0.10);
+      box-shadow: 0 0 14px rgba(var(--accent-2-rgb), 0.25);
     }
     .chrono-pill.paused {
       color: #fbbf24;
@@ -579,23 +620,184 @@
       letter-spacing: 0.03em;
     }
     .chrono-btn.start {
-      background: linear-gradient(135deg, #00e5ff, #00ffa3);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #03221f;
       border-color: transparent;
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.28);
+      box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.28);
     }
     .chrono-btn.pause {
       background: rgba(15, 23, 42, 0.72);
-      border-color: rgba(0, 229, 255, 0.45);
-      color: #38bdf8;
+      border-color: rgba(var(--accent-rgb), 0.45);
+      color: var(--accent);
     }
     .chrono-btn.stop {
       background: rgba(245, 158, 11, 0.18);
       border-color: rgba(245, 158, 11, 0.55);
       color: #fbbf24;
     }
+
+    /* Ambient Soundscape Bar */
+    .ambient-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--glass-border);
+      width: 100%;
+    }
+    .ambient-btn {
+      border: 1px solid var(--glass-border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    html[data-theme="light"] .ambient-btn { background: rgba(255, 255, 255, 0.8); }
+    .ambient-btn.active {
+      background: rgba(var(--accent-2-rgb), 0.18);
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+      box-shadow: 0 0 10px rgba(var(--accent-2-rgb), 0.25);
+    }
+    .ambient-vol {
+      width: 74px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Full-Screen Focus Mode */
+    body.focus-mode { overflow: hidden; }
+    body.focus-mode .topbar,
+    body.focus-mode .hero-head,
+    body.focus-mode #view-studies > .grid-2 > .card:nth-child(2),
+    body.focus-mode #view-studies > .card,
+    body.focus-mode #view-studies > .grid-2:last-child,
+    body.focus-mode .mini-timer-pill {
+      display: none !important;
+    }
+    body.focus-mode #view-studies > .grid-2:first-child {
+      display: block !important;
+    }
+    body.focus-mode #studymeterCard {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      border-radius: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb), 0.18), transparent 52%),
+        radial-gradient(circle at 50% 55%, rgba(var(--accent-2-rgb), 0.12), transparent 68%),
+        rgba(3, 7, 18, 0.96);
+      transform: none !important;
+    }
+    body.focus-mode #studymeterCard .section-head {
+      position: absolute;
+      top: 22px;
+      left: 28px;
+      right: 28px;
+    }
+    body.focus-mode #studymeterCard .chrono-dial {
+      width: 340px;
+      height: 340px;
+    }
+    body.focus-mode #studymeterCard .chrono-main { font-size: 42px; }
+    body.focus-mode #studymeterCard .chrono-wrap { background: none; max-width: 520px; width: 100%; }
+
+    /* Floating Mini-Timer Pill */
+    .mini-timer-pill {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      z-index: 180;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 8px 14px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 16px rgba(var(--accent-rgb), 0.22);
+      cursor: pointer;
+    }
+    .mini-timer-pill.show { display: inline-flex; }
+    .mini-timer-dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: var(--accent-2);
+      box-shadow: 0 0 8px var(--accent-2);
+      animation: miniPulse 1.6s ease-in-out infinite;
+    }
+    .mini-timer-dot.paused { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; animation: none; }
+    @keyframes miniPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .mini-timer-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+    .mini-timer-subj {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mini-timer-btn {
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      background: rgba(var(--accent-rgb), 0.14);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Accent Theme Cards in Settings */
+    .accent-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .accent-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(9, 17, 34, 0.58);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    html[data-theme="light"] .accent-card { background: rgba(255, 255, 255, 0.8); }
+    .accent-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.25);
+    }
+    .accent-swatch {
+      width: 22px; height: 22px; border-radius: 999px; flex-shrink: 0;
+    }
+
     .progress-bar { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin-top: 8px; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #10b981); width: 0%; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; }
     .badge {
       display: inline-block; padding: 3px 9px; border-radius: 999px;
       font-size: 11px; font-weight: 700;
@@ -628,7 +830,7 @@
     .modal-backdrop.open { display: flex; }
 
     @media (max-width: 980px) {
-      .grid-4, .grid-3, .grid-2, .dash-split, .habits-grid-2x2 { grid-template-columns: 1fr; }
+      .grid-4, .grid-3, .grid-2, .dash-split, .habits-grid-2x2, .accent-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -652,6 +854,12 @@
         </nav>
 
         <div class="topbar-right">
+          <div class="accent-dots" title="Switch Neon Accent Theme">
+            <button type="button" class="accent-dot active" data-set-accent="cyan" aria-label="Cyan Emerald theme"></button>
+            <button type="button" class="accent-dot" data-set-accent="violet" aria-label="Electric Violet theme"></button>
+            <button type="button" class="accent-dot" data-set-accent="amber" aria-label="Solar Amber theme"></button>
+            <button type="button" class="accent-dot" data-set-accent="crimson" aria-label="Crimson theme"></button>
+          </div>
           <button type="button" class="btn" id="themeBtn">Light Mode</button>
         </div>
       </header>
@@ -696,7 +904,7 @@
               <div class="ring-stack">
                 <svg width="132" height="132" viewBox="0 0 132 132">
                   <circle cx="66" cy="66" r="54" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="10" />
-                  <circle id="ringArc" cx="66" cy="66" r="54" fill="none" stroke="#6366f1" stroke-width="10"
+                  <circle id="ringArc" cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="10"
                     stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29"
                     transform="rotate(-90 66 66)" />
                 </svg>
@@ -796,32 +1004,28 @@
         <!-- STUDIES -->
         <section class="view" id="view-studies">
           <div class="grid-2">
-            <div class="card glass">
+            <div class="card glass" id="studymeterCard">
               <div class="section-head">
-                <div class="section-title">Live Study Session Clock (Auto-Resets Daily)</div>
-                <span class="badge" id="activeSessionBadge">Idle</span>
+                <div class="section-title">Live Study Session Clock</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="badge" id="activeSessionBadge">Idle</span>
+                  <button type="button" class="btn" id="focusModeBtn" style="padding:5px 10px;font-size:11.5px;">Focus Mode</button>
+                </div>
               </div>
               <div class="chrono-wrap">
                 <div class="chrono-dial" id="chronoDial">
                   <svg class="chrono-svg" viewBox="0 0 300 300" aria-hidden="true">
                     <defs>
                       <linearGradient id="chronoArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#00bfff" />
-                        <stop offset="55%" stop-color="#00e5ff" />
-                        <stop offset="100%" stop-color="#00ffa3" />
+                        <stop offset="0%" style="stop-color:var(--accent)" />
+                        <stop offset="100%" style="stop-color:var(--accent-2)" />
                       </linearGradient>
                     </defs>
-                    <!-- Outer dashed emerald ring -->
-                    <circle class="chrono-outer-1" cx="150" cy="150" r="142" fill="none" stroke="rgba(0,255,163,0.45)" stroke-width="2" stroke-dasharray="14 8 4 10" />
-                    <!-- Secondary dashed cyan ring -->
-                    <circle class="chrono-outer-2" cx="150" cy="150" r="131" fill="none" stroke="rgba(0,191,255,0.55)" stroke-width="2.2" stroke-dasharray="32 14 10 18 22 12" />
-                    <!-- Subtle dial ticks ring -->
+                    <circle class="chrono-outer-1" cx="150" cy="150" r="142" fill="none" stroke="var(--accent-2)" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="14 8 4 10" />
+                    <circle class="chrono-outer-2" cx="150" cy="150" r="131" fill="none" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="2.2" stroke-dasharray="32 14 10 18 22 12" />
                     <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="6" stroke-dasharray="2 10.35" />
-                    <!-- Track ring -->
-                    <circle cx="150" cy="150" r="102" fill="rgba(4,18,28,0.45)" stroke="rgba(0,255,163,0.14)" stroke-width="11" />
-                    <!-- Glowing progress arc -->
+                    <circle cx="150" cy="150" r="102" fill="rgba(4,18,28,0.45)" stroke="var(--accent-2)" stroke-opacity="0.18" stroke-width="11" />
                     <circle id="chronoArc" class="chrono-arc" cx="150" cy="150" r="102" fill="none" stroke="url(#chronoArcGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="640.88" stroke-dashoffset="640.88" transform="rotate(-90 150 150)" />
-                    <!-- Bright tip dot -->
                     <circle id="chronoTip" class="chrono-tip" cx="150" cy="48" r="5.5" fill="#ffffff" />
                   </svg>
                   <div class="chrono-center">
@@ -839,6 +1043,13 @@
                   <button type="button" class="btn chrono-btn start" id="startSessionBtn">Start</button>
                   <button type="button" class="btn chrono-btn pause" id="pauseSessionBtn" disabled>Pause</button>
                   <button type="button" class="btn chrono-btn stop" id="stopSessionBtn" disabled>Stop &amp; Save</button>
+                </div>
+                <div class="ambient-bar">
+                  <span class="meta" style="font-weight:700;">Ambient:</span>
+                  <button type="button" class="ambient-btn" data-sound="rain">Rain</button>
+                  <button type="button" class="ambient-btn" data-sound="white">White Noise</button>
+                  <button type="button" class="ambient-btn" data-sound="hum">Lo-Fi Hum</button>
+                  <input type="range" id="ambientVol" class="ambient-vol" min="0" max="100" value="35" title="Ambient Volume" />
                 </div>
               </div>
             </div>
@@ -950,6 +1161,31 @@
 
           <div class="card glass">
             <div class="section-head">
+              <div class="section-title">Neon Accent Theme</div>
+              <span class="badge" id="accentLabelBadge">Cyan / Emerald</span>
+            </div>
+            <div class="accent-grid">
+              <button type="button" class="accent-card" data-set-accent="cyan">
+                <span class="accent-swatch" style="background:linear-gradient(135deg,#00e5ff,#00ffa3);"></span>
+                <span>Cyan / Emerald</span>
+              </button>
+              <button type="button" class="accent-card" data-set-accent="violet">
+                <span class="accent-swatch" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);"></span>
+                <span>Electric Violet</span>
+              </button>
+              <button type="button" class="accent-card" data-set-accent="amber">
+                <span class="accent-swatch" style="background:linear-gradient(135deg,#f59e0b,#fde047);"></span>
+                <span>Solar Amber</span>
+              </button>
+              <button type="button" class="accent-card" data-set-accent="crimson">
+                <span class="accent-swatch" style="background:linear-gradient(135deg,#f43f5e,#fb923c);"></span>
+                <span>Crimson</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-head">
               <div class="section-title">Exam Schemes &amp; Dates</div>
               <span class="badge" id="schemesCountBadge">0 schemes</span>
             </div>
@@ -992,6 +1228,14 @@
     </div>
   </div>
 
+  <!-- Floating Mini-Timer Pill (shows on non-Studies tabs while session is active) -->
+  <div id="miniTimerPill" class="mini-timer-pill" title="Click to open Studymeter">
+    <span class="mini-timer-dot" id="miniTimerDot"></span>
+    <span class="mini-timer-time" id="miniTimerTime">00:00</span>
+    <span class="mini-timer-subj" id="miniTimerSubj">Study</span>
+    <button type="button" class="mini-timer-btn" id="miniTimerPauseBtn">Pause</button>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <div id="nameModal" class="modal-backdrop">
@@ -1012,6 +1256,13 @@
       const SUPABASE_KEY = "sb_publishable__p_TjQZuHZRg8rZd4dpxAQ_uqshFWwE";
       const ONLINE_WINDOW_MS = 65000;
 
+      const ACCENT_LABELS = {
+        cyan: "Cyan / Emerald",
+        violet: "Electric Violet",
+        amber: "Solar Amber",
+        crimson: "Crimson"
+      };
+
       let sb = null;
       try {
         if (window.supabase && typeof window.supabase.createClient === "function") {
@@ -1029,6 +1280,92 @@
       let realtimeBlocked = false;
       let supabaseOnline = false;
       let lastSupabaseSyncTs = 0;
+
+      // Ambient Soundscape (Web Audio API)
+      let audioCtx = null;
+      let ambientGain = null;
+      let ambientNodes = [];
+      let currentSound = null;
+
+      function stopAmbientSound() {
+        ambientNodes.forEach(n => {
+          try { if (typeof n.stop === "function") n.stop(); } catch {}
+          try { n.disconnect(); } catch {}
+        });
+        ambientNodes = [];
+        currentSound = null;
+        document.querySelectorAll(".ambient-btn").forEach(btn => btn.classList.remove("active"));
+      }
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          ambientGain = audioCtx.createGain();
+          ambientGain.gain.value = (Number(document.getElementById("ambientVol").value) || 35) / 100 * 0.28;
+          ambientGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function toggleAmbientSound(type) {
+        if (currentSound === type) {
+          stopAmbientSound();
+          return;
+        }
+        stopAmbientSound();
+        const ctx = ensureAudioCtx();
+        if (!ctx) return showToast("Web Audio is not supported in this browser");
+
+        if (type === "white" || type === "rain") {
+          const bufferSize = ctx.sampleRate * 2;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            if (type === "rain") {
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              data[i] = (b0 + b1 + b2 + white * 0.08) * 0.55;
+            } else {
+              data[i] = white * 0.4;
+            }
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = type === "rain" ? 1100 : 3200;
+
+          src.connect(filter);
+          filter.connect(ambientGain);
+          src.start();
+          ambientNodes.push(src, filter);
+        } else if (type === "hum") {
+          [110, 164.81, 220].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = idx === 0 ? "sine" : "triangle";
+            osc.frequency.value = freq;
+            g.gain.value = idx === 0 ? 0.38 : 0.14;
+            osc.connect(g);
+            g.connect(ambientGain);
+            osc.start();
+            ambientNodes.push(osc, g);
+          });
+        }
+
+        currentSound = type;
+        document.querySelectorAll(".ambient-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.sound === type);
+        });
+      }
 
       function canUseRealtimeWebSockets() {
         try {
@@ -1233,6 +1570,7 @@
         return {
           activeTab: "dashboard",
           theme: "dark",
+          accent: "cyan",
           phase: 1,
           phases: defaultPhases(PHASE_1_SUBJECTS, PHASE_2_SUBJECTS),
           activeDate: todayKey(),
@@ -1280,6 +1618,7 @@
           const merged = Object.assign(base, parsed);
           const validTabs = ["dashboard", "habits", "glowup", "studies", "multiplayer", "settings"];
           merged.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "dashboard";
+          merged.accent = ACCENT_LABELS[parsed.accent] ? parsed.accent : "cyan";
           merged.profile = migrateProfile(parsed.profile);
           merged.schemes = Array.isArray(parsed.schemes)
             ? parsed.schemes.filter(s => s && s.name && s.date).map((s, idx) => ({
@@ -1321,6 +1660,19 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {}
+      }
+
+      function applyThemeAndAccent() {
+        document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
+        const acc = ACCENT_LABELS[state.accent] ? state.accent : "cyan";
+        document.documentElement.setAttribute("data-accent", acc);
+        const btn = document.getElementById("themeBtn");
+        if (btn) btn.textContent = state.theme === "dark" ? "Light Mode" : "Dark Mode";
+        document.querySelectorAll("[data-set-accent]").forEach(el => {
+          el.classList.toggle("active", el.dataset.setAccent === acc);
+        });
+        const badge = document.getElementById("accentLabelBadge");
+        if (badge) badge.textContent = ACCENT_LABELS[acc];
       }
 
       function getCurrentPhase() {
@@ -1389,6 +1741,11 @@
         const validTabs = ["dashboard", "habits", "glowup", "studies", "multiplayer", "settings"];
         const nextTab = validTabs.includes(tab) ? tab : "dashboard";
         state.activeTab = nextTab;
+        if (nextTab !== "studies") {
+          document.body.classList.remove("focus-mode");
+          const fmBtn = document.getElementById("focusModeBtn");
+          if (fmBtn) fmBtn.textContent = "Focus Mode";
+        }
         document.querySelectorAll("#nav .nav-btn").forEach(btn => {
           const isMatch = btn.dataset.tab === nextTab;
           btn.classList.toggle("active", isMatch);
@@ -1400,6 +1757,7 @@
           view.style.display = isMatch ? "block" : "none";
           view.hidden = !isMatch;
         });
+        updateTimerUI();
         saveState();
       }
 
@@ -1414,7 +1772,6 @@
         return false;
       }
 
-      // Format a Supabase ISO timestamp into a compact relative "Last seen" label
       function formatLastSeen(lastSeenIso) {
         if (!lastSeenIso) return "Offline";
         const ts = Date.parse(lastSeenIso);
@@ -1589,12 +1946,6 @@
         saveState();
       }
 
-      function applyTheme() {
-        document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
-        const btn = document.getElementById("themeBtn");
-        if (btn) btn.textContent = state.theme === "dark" ? "Light Mode" : "Dark Mode";
-      }
-
       function daysUntil(dateStr) {
         if (!dateStr) return "—";
         const [y, m, d] = String(dateStr).split("-").map(Number);
@@ -1622,6 +1973,13 @@
         const info = document.getElementById("sessionStartInfo");
         const subjSel = document.getElementById("sessionSubject");
 
+        // Floating Mini-Timer Pill
+        const miniPill = document.getElementById("miniTimerPill");
+        const miniDot = document.getElementById("miniTimerDot");
+        const miniTime = document.getElementById("miniTimerTime");
+        const miniSubj = document.getElementById("miniTimerSubj");
+        const miniPauseBtn = document.getElementById("miniTimerPauseBtn");
+
         if (startBtn) startBtn.disabled = running;
         if (pauseBtn) {
           pauseBtn.disabled = !running;
@@ -1644,11 +2002,10 @@
           const hh = Math.floor(elapsed / 3600);
           const mm = Math.floor((elapsed % 3600) / 60);
           const ss = elapsed % 60;
-          if (display) {
-            display.textContent = hh > 0
-              ? `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`
-              : `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-          }
+          const mainStr = hh > 0
+            ? `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`
+            : `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+          if (display) display.textContent = mainStr;
           if (displaySub) {
             displaySub.textContent = hh > 0
               ? `:${String(ss).padStart(2, "0")}`
@@ -1666,6 +2023,15 @@
           }
           const st = new Date(session.startTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           if (info) info.textContent = `${session.subject} · ${paused ? "Paused" : "Started"} at ${st}`;
+
+          if (miniPill) {
+            const showMini = state.activeTab !== "studies" && !document.body.classList.contains("focus-mode");
+            miniPill.classList.toggle("show", showMini);
+            if (miniDot) miniDot.classList.toggle("paused", paused);
+            if (miniTime) miniTime.textContent = hh > 0 ? fmtDuration(elapsed) : mainStr;
+            if (miniSubj) miniSubj.textContent = session.subject || "Study";
+            if (miniPauseBtn) miniPauseBtn.textContent = paused ? "Resume" : "Pause";
+          }
         } else {
           if (display) display.textContent = "00:00";
           if (displaySub) displaySub.textContent = ".00";
@@ -1678,12 +2044,13 @@
             tip.setAttribute("cy", "48");
           }
           if (info) info.textContent = "Not running";
+          if (miniPill) miniPill.classList.remove("show");
         }
       }
 
       function renderAll() {
         checkMidnightRollover();
-        applyTheme();
+        applyThemeAndAccent();
 
         const tKey = todayKey();
         const phases = normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects);
@@ -2057,7 +2424,7 @@
           const dotClass = online ? "online" : "offline";
           const statusText = online ? "Online" : (p.lastSeen ? `Last seen ${formatLastSeen(p.lastSeen)}` : "Offline");
           return `
-            <div class="list-item" style="${p.isMe ? "border-color:rgba(129,140,248,0.55);background:rgba(99,102,241,0.14);" : ""}">
+            <div class="list-item" style="${p.isMe ? "border-color:rgba(var(--accent-rgb),0.55);background:rgba(var(--accent-rgb),0.12);" : ""}">
               <div class="list-left">
                 <strong style="min-width:30px;">${medal}</strong>
                 <div>
@@ -2079,10 +2446,60 @@
         updateTimerUI();
       }
 
+      // Navigation & Accent Theme listeners
       document.getElementById("nav").addEventListener("click", e => {
         const btn = e.target.closest("#nav .nav-btn");
         if (!btn) return;
         setActiveTab(btn.dataset.tab);
+      });
+
+      document.addEventListener("click", e => {
+        const accBtn = e.target.closest("[data-set-accent]");
+        if (accBtn) {
+          const nextAcc = accBtn.dataset.setAccent;
+          if (ACCENT_LABELS[nextAcc]) {
+            state.accent = nextAcc;
+            saveState();
+            applyThemeAndAccent();
+            showToast(`Theme: ${ACCENT_LABELS[nextAcc]}`);
+          }
+          return;
+        }
+        const ambBtn = e.target.closest(".ambient-btn");
+        if (ambBtn) {
+          toggleAmbientSound(ambBtn.dataset.sound);
+        }
+      });
+
+      document.getElementById("ambientVol").addEventListener("input", e => {
+        if (ambientGain) {
+          ambientGain.gain.value = (Number(e.target.value) || 0) / 100 * 0.28;
+        }
+      });
+
+      // Focus Mode toggle + Escape to exit
+      function toggleFocusMode(forceOff = false) {
+        const next = forceOff ? false : !document.body.classList.contains("focus-mode");
+        document.body.classList.toggle("focus-mode", next);
+        const btn = document.getElementById("focusModeBtn");
+        if (btn) btn.textContent = next ? "Exit Focus" : "Focus Mode";
+        updateTimerUI();
+      }
+      document.getElementById("focusModeBtn").addEventListener("click", () => toggleFocusMode());
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && document.body.classList.contains("focus-mode")) {
+          toggleFocusMode(true);
+        }
+      });
+
+      // Floating Mini-Timer Pill actions
+      document.getElementById("miniTimerPill").addEventListener("click", e => {
+        if (e.target.closest("#miniTimerPauseBtn")) {
+          e.stopPropagation();
+          document.getElementById("pauseSessionBtn").click();
+          return;
+        }
+        setActiveTab("studies");
       });
 
       document.getElementById("phaseSwitch").addEventListener("click", e => {
@@ -2290,6 +2707,7 @@
           const parsed = JSON.parse(await file.text());
           const base = defaultState();
           state = Object.assign(base, parsed, {
+            accent: ACCENT_LABELS[parsed.accent] ? parsed.accent : "cyan",
             profile: migrateProfile(parsed.profile),
             schemes: Array.isArray(parsed.schemes)
               ? parsed.schemes.filter(s => s && s.name && s.date).map((s, idx) => ({
@@ -2327,6 +2745,7 @@
         const keep = {
           activeTab: state.activeTab,
           theme: state.theme,
+          accent: state.accent,
           phase: state.phase,
           phases: normalizePhases(state.phases, state.phase1Subjects, state.phase2Subjects),
           profile: state.profile,
@@ -2577,7 +2996,7 @@
             syncMyScoreToSupabase().then(fetchRemoteLeaderboard);
           }
         }
-      }, 1000);
+      }, 100);
 
       (function initMagneticBoxes() {
         const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2601,6 +3020,8 @@
           if (!pendingEvent) return;
           const e = pendingEvent;
           pendingEvent = null;
+
+          if (document.body.classList.contains("focus-mode")) return;
 
           const box = e.target && typeof e.target.closest === "function" ? e.target.closest(SELECTOR) : null;
           if (box !== activeBox) {
