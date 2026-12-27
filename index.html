@@ -358,7 +358,6 @@
     @media (max-width: 980px) {
       .grid-4, .grid-3, .grid-2, .dash-split, .habits-grid-2x2 { grid-template-columns: 1fr; }
     }
-    #kpiStreak { width: 4.5ch; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed currentColor; border-radius: 0; padding: 0; }
   </style>
 </head>
 <body>
@@ -408,7 +407,7 @@
         <div class="grid-4">
           <div class="card glass"><div class="kpi-label">Today Study</div><div class="kpi-val emerald" id="kpiTodayStudy">0h 00m 00s</div></div>
           <div class="card glass"><div class="kpi-label">Habits Today</div><div class="kpi-val indigo" id="kpiHabits">0 / 5</div></div>
-          <div class="card glass"><div class="kpi-label">Streak</div><div class="kpi-val amber"><input type="number" id="kpiStreak" min="0" step="1" inputmode="numeric" value="0" aria-label="Streak in days" title="Click to edit" /> d</div></div>
+          <div class="card glass"><div class="kpi-label">Streak</div><div class="kpi-val amber" id="kpiStreak">0 d</div></div>
           <div class="card glass"><div class="kpi-label">Weekly Hours</div><div class="kpi-val cyan" id="kpiWeekStudy">0.00 h</div></div>
         </div>
 
@@ -430,12 +429,12 @@
 
           <div class="card glass">
             <div class="section-head">
-              <div class="section-title">Today's Top 3 Non-Negotiables</div>
-              <span class="meta" id="top3Count">0/3</span>
+              <div class="section-title">Today's Priorities</div>
+              <span class="meta" id="top3Count">0/0 done</span>
             </div>
             <div id="top3List"></div>
             <div class="row-form">
-              <input type="text" id="top3Input" placeholder="Add a top priority for today..." style="flex:1;min-width:220px;" />
+              <input type="text" id="top3Input" placeholder="Add a priority for today..." style="flex:1;min-width:220px;" />
               <button type="button" class="btn primary" id="top3Add">Add</button>
             </div>
           </div>
@@ -761,12 +760,6 @@
         return s.paused ? base : base + Math.max(0, Date.now() - s.startTs);
       }
 
-      // Habit streak plus your manual correction, so it keeps counting after an edit
-      function getStreak() {
-        const best = Math.max(0, ...state.habits.map(h => h.streak || 0));
-        return Math.max(0, best + (Number(state.streakAdjust) || 0));
-      }
-
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
         return Math.floor(totalSec / 60) + Math.max(0, Number(state.bonusXp) || 0);
@@ -1014,13 +1007,12 @@
         const todaySec = getSecondsForDate(tKey);
         const weekSec = getWeekSeconds();
         const doneHabits = state.habits.filter(h => h.doneToday).length;
-        const bestStreak = getStreak();
+        const bestStreak = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         document.getElementById("kpiTodayStudy").textContent = fmtDuration(todaySec);
         document.getElementById("kpiWeekStudy").textContent = `${(weekSec / 3600).toFixed(2)} h`;
         document.getElementById("kpiHabits").textContent = `${doneHabits} / ${state.habits.length}`;
-        const streakEl = document.getElementById("kpiStreak");
-        if (document.activeElement !== streakEl) streakEl.value = bestStreak;
+        document.getElementById("kpiStreak").textContent = `${bestStreak} d`;
         document.getElementById("kpiStudyTarget").textContent = `Daily goal: ${state.profile.dailyStudyGoalHrs}h study`;
 
         const milestones = state.schemes.map((s, i) => ({ label: `${s.name} (${s.date})`, date: s.date, tone: i % 2 ? "emerald" : "amber" }));
@@ -1035,7 +1027,7 @@
         document.getElementById("ringArc").style.strokeDashoffset = String(339.29 - (339.29 * pct) / 100);
         document.getElementById("ringPct").textContent = `${pct}%`;
 
-        document.getElementById("top3Count").textContent = `${state.top3.length}/3`;
+        document.getElementById("top3Count").textContent = `${state.top3.filter(t => t.done).length}/${state.top3.length} done`;
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
           <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button type="button" class="habit-del-btn" data-del-top3="${i}">×</button></div>
         `).join("") : `<div class="empty-box">No priorities set yet.</div>`;
@@ -1045,7 +1037,7 @@
         const lv = getLevelInfo(myXp);
         const todaySecForBoard = getSecondsForDate(tKey);
         const doneHabitsCount = state.habits.filter(h => h.doneToday).length;
-        const bestStreakVal = getStreak();
+        const bestStreakVal = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         const isOnline = navigator.onLine !== false;
         const myEntry = {
@@ -1414,9 +1406,13 @@
         showToast(`Saved ${fmtHM(dur)}`);
       });
 
+      document.getElementById("top3Input").addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("top3Add").click();
+      });
+
       document.getElementById("top3Add").addEventListener("click", () => {
         const inp = document.getElementById("top3Input");
-        if (!inp.value.trim() || state.top3.length >= 3) return;
+        if (!inp.value.trim()) return;
         state.top3.push({ text: inp.value.trim(), done: false });
         inp.value = "";
         saveState();
@@ -1482,7 +1478,7 @@
         const myXp = getMyTotalXp();
         const todaySec = getSecondsForDate(todayKey());
         const habitsDone = state.habits.filter(h => h.doneToday).length;
-        const streak = getStreak();
+        const streak = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         if (!url || !key) {
           renderAll();
