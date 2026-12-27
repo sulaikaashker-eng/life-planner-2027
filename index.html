@@ -25,23 +25,9 @@
       --radius-sm: 11px;
     }
 
-    html[data-accent="violet"] {
-      --accent: #8b5cf6;
-      --accent-2: #c084fc;
-      --cyan: #a78bfa;
-    }
-
-    html[data-accent="amber"] {
-      --accent: #f59e0b;
-      --accent-2: #fbbf24;
-      --cyan: #fcd34d;
-    }
-
-    html[data-accent="crimson"] {
-      --accent: #f43f5e;
-      --accent-2: #fb7185;
-      --cyan: #fda4af;
-    }
+    html[data-accent="violet"] { --accent: #8b5cf6; --accent-2: #c084fc; --cyan: #a78bfa; }
+    html[data-accent="amber"] { --accent: #f59e0b; --accent-2: #fbbf24; --cyan: #fcd34d; }
+    html[data-accent="crimson"] { --accent: #f43f5e; --accent-2: #fb7185; --cyan: #fda4af; }
 
     html[data-theme="light"] {
       --bg-canvas: #e9effc;
@@ -96,23 +82,7 @@
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
-    .cd-box::after, .card::after, .habit-group-card::after, .routine-card::after, .habits-add-bar::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: var(--glow, 0);
-      background: radial-gradient(
-        260px circle at var(--px, 50%) var(--py, 50%),
-        rgba(255, 255, 255, 0.13),
-        color-mix(in srgb, var(--accent) 16%, transparent) 42%,
-        transparent 72%
-      );
-      transition: opacity 0.28s ease;
-    }
-
-    /* Transparent cursor-following magnetic sheen on cards, rows, and buttons */
+    /* Transparent cursor-following magnetic pull (no colored hover tints) */
     .btn, .nav-btn, .day-pill, .habit-row, .routine-item, .list-item {
       position: relative;
       will-change: transform;
@@ -120,71 +90,11 @@
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background 0.22s ease;
     }
 
-    .btn::after, .nav-btn::after, .day-pill::after, .habit-row::after, .routine-item::after, .list-item::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: var(--glow, 0);
-      background: radial-gradient(
-        130px circle at var(--px, 50%) var(--py, 50%),
-        rgba(255, 255, 255, 0.14),
-        transparent 70%
-      );
-      transition: opacity 0.22s ease;
-    }
-
-    .magnetic-cursor {
-      position: fixed;
-      left: 0;
-      top: 0;
-      width: 190px;
-      height: 190px;
-      border-radius: 999px;
-      pointer-events: none;
-      z-index: 140;
-      opacity: 0;
-      transform: translate3d(-999px, -999px, 0) scale(0.85);
-      background: radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.09) 0%,
-        color-mix(in srgb, var(--accent) 14%, transparent) 42%,
-        transparent 72%
-      );
-      mix-blend-mode: screen;
-      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
-    }
-    html[data-theme="light"] .magnetic-cursor {
-      mix-blend-mode: normal;
-      background: radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.36) 0%,
-        color-mix(in srgb, var(--accent) 12%, transparent) 45%,
-        transparent 72%
-      );
-    }
-    .magnetic-cursor.active {
-      opacity: 1;
-    }
-    .magnetic-cursor.snapped {
-      width: 120px;
-      height: 120px;
-    }
-
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px 18px;
-      padding: 12px 24px;
-      border-bottom: 1px solid var(--glass-border);
-      background: rgba(8, 15, 31, 0.72);
-      backdrop-filter: blur(22px) saturate(150%);
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px 18px; padding: 12px 24px; border-bottom: 1px solid var(--glass-border);
+      background: rgba(8, 15, 31, 0.72); backdrop-filter: blur(22px) saturate(150%);
+      position: sticky; top: 0; z-index: 20;
     }
     html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.78); }
 
@@ -197,8 +107,7 @@
     .topbar-pill {
       padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
       border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      color: var(--text-primary);
+      background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text-primary);
     }
 
     .nav { display: flex; flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -210,8 +119,7 @@
     .nav-btn:hover { background: var(--glass-highlight); color: var(--text-primary); }
     .nav-btn.active {
       background: color-mix(in srgb, var(--accent) 22%, transparent);
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-      color: var(--text-primary);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text-primary);
     }
 
     .accent-dots { display: inline-flex; align-items: center; gap: 6px; }
@@ -365,7 +273,6 @@
     }
     .body-log-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-    /* Neon STUDYMETER Dial */
     .studymeter-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 4px; }
     .studymeter-wrap { position: relative; width: 256px; height: 256px; display: grid; place-items: center; }
     .studymeter-ring-outer {
@@ -384,10 +291,7 @@
       pointer-events: none; padding: 0 24px;
     }
     .studymeter-label { font-size: 10px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-2); }
-    .studymeter-time {
-      font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05;
-      text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
-    }
+    .studymeter-time { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05; }
     .studymeter-ms { font-size: 16px; color: var(--accent-2); }
     .studymeter-status {
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 800;
@@ -396,24 +300,13 @@
     }
     .studymeter-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 3; }
 
-    /* 90-Day Lock-In Heatmap */
-    .heatmap-grid {
-      display: grid;
-      grid-template-columns: repeat(15, minmax(0, 1fr));
-      gap: 5px;
-    }
-    .heatmap-cell {
-      aspect-ratio: 1 / 1;
-      border-radius: 5px;
-      background: rgba(148, 163, 184, 0.14);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-    }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 5px; }
+    .heatmap-cell { aspect-ratio: 1 / 1; border-radius: 5px; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.12); }
     .heatmap-cell.l1 { background: color-mix(in srgb, var(--accent) 28%, transparent); }
     .heatmap-cell.l2 { background: color-mix(in srgb, var(--accent) 52%, transparent); }
     .heatmap-cell.l3 { background: color-mix(in srgb, var(--accent-2) 72%, transparent); }
     .heatmap-cell.l4 { background: var(--accent-2); }
 
-    /* XP Burst Toast */
     .xp-burst {
       position: fixed; left: 50%; top: 22%; transform: translate(-50%, 10px); z-index: 200;
       padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 800;
@@ -425,7 +318,6 @@
     @keyframes spinSlow { to { transform: rotate(360deg); } }
     @keyframes spinReverse { to { transform: rotate(-360deg); } }
 
-    /* Focus Mode & Soundscape */
     .sound-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
     .sound-btn.active { background: color-mix(in srgb, var(--accent) 26%, transparent); border-color: var(--accent); color: var(--text-primary); }
 
@@ -436,7 +328,6 @@
     }
     .focus-overlay.open { display: flex; }
 
-    /* Floating Mini-Timer Pill */
     .mini-timer-pill {
       display: none; position: fixed; left: 20px; bottom: 20px; z-index: 95;
       align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px;
@@ -452,29 +343,10 @@
       border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary);
     }
 
-    .presence-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: 6px;
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
-      text-transform: lowercase;
-    }
-    .presence-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-    .presence-dot.online {
-      background: #22c55e;
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
-    }
-    .presence-dot.offline {
-      background: #64748b;
-    }
+    .presence-wrap { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: lowercase; }
+    .presence-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+    .presence-dot.online { background: #22c55e; }
+    .presence-dot.offline { background: #64748b; }
 
     .toast {
       position: fixed; right: 22px; bottom: 22px; z-index: 160; padding: 12px 16px; border-radius: var(--radius-sm);
@@ -498,22 +370,22 @@
       </div>
 
       <nav class="nav" id="nav">
-        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
-        <button class="nav-btn" data-tab="habits">Discipline &amp; Habits</button>
-        <button class="nav-btn" data-tab="glowup">Exercise &amp; Glow-Up</button>
-        <button class="nav-btn" data-tab="studies">Studies (Phase 1 → 2)</button>
-        <button class="nav-btn" data-tab="multiplayer">Multiplayer</button>
-        <button class="nav-btn" data-tab="settings">Settings &amp; Data</button>
+        <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="habits">Discipline &amp; Habits</button>
+        <button type="button" class="nav-btn" data-tab="glowup">Exercise &amp; Glow-Up</button>
+        <button type="button" class="nav-btn" data-tab="studies">Studies (Phase 1 → 2)</button>
+        <button type="button" class="nav-btn" data-tab="multiplayer">Multiplayer</button>
+        <button type="button" class="nav-btn" data-tab="settings">Settings &amp; Data</button>
       </nav>
 
       <div class="topbar-right">
         <div class="accent-dots" title="Accent theme">
-          <button class="accent-dot" data-accent-key="cyan" style="background:#06b6d4;" aria-label="Cyan accent"></button>
-          <button class="accent-dot" data-accent-key="violet" style="background:#8b5cf6;" aria-label="Violet accent"></button>
-          <button class="accent-dot" data-accent-key="amber" style="background:#f59e0b;" aria-label="Amber accent"></button>
-          <button class="accent-dot" data-accent-key="crimson" style="background:#f43f5e;" aria-label="Crimson accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="cyan" style="background:#06b6d4;" aria-label="Cyan accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="violet" style="background:#8b5cf6;" aria-label="Violet accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="amber" style="background:#f59e0b;" aria-label="Amber accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="crimson" style="background:#f43f5e;" aria-label="Crimson accent"></button>
         </div>
-        <button class="btn" id="themeBtn">Light Mode</button>
+        <button type="button" class="btn" id="themeBtn">Light Mode</button>
       </div>
     </header>
 
@@ -525,7 +397,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="pill-switch" id="phaseSwitch"></div>
-          <button class="btn" id="quickAddPhaseBtn" style="padding:7px 12px;font-size:12px;border-radius:999px;">+ Phase</button>
+          <button type="button" class="btn" id="quickAddPhaseBtn" style="padding:7px 12px;font-size:12px;border-radius:999px;">+ Phase</button>
         </div>
       </div>
 
@@ -534,7 +406,7 @@
         <div class="grid-3" id="countdowns"></div>
         <div class="grid-4">
           <div class="card glass"><div class="kpi-label">Today Study</div><div class="kpi-val emerald" id="kpiTodayStudy">0h 00m 00s</div></div>
-          <div class="card glass"><div class="kpi-label">Habits Today</div><div class="kpi-val indigo" id="kpiHabits">0 / 10</div></div>
+          <div class="card glass"><div class="kpi-label">Habits Today</div><div class="kpi-val indigo" id="kpiHabits">0 / 5</div></div>
           <div class="card glass"><div class="kpi-label">Streak</div><div class="kpi-val amber" id="kpiStreak">0 d</div></div>
           <div class="card glass"><div class="kpi-label">Weekly Hours</div><div class="kpi-val cyan" id="kpiWeekStudy">0.00 h</div></div>
         </div>
@@ -563,7 +435,7 @@
             <div id="top3List"></div>
             <div class="row-form">
               <input type="text" id="top3Input" placeholder="Add a top priority for today..." style="flex:1;min-width:220px;" />
-              <button class="btn primary" id="top3Add">Add</button>
+              <button type="button" class="btn primary" id="top3Add">Add</button>
             </div>
           </div>
         </div>
@@ -578,123 +450,125 @@
       </section>
 
       <!-- HABITS -->
-        <section class="view" id="view-habits">
-          <div class="hero-head" style="margin-bottom:14px;">
-            <div>
-              <div class="hero-title">Discipline &amp; Habits</div>
-              <div class="hero-sub">Daily check-ins, streaks, and 7-day consistency dots.</div>
-            </div>
+      <section class="view" id="view-habits">
+        <div class="hero-head" style="margin-bottom:14px;">
+          <div>
+            <div class="hero-title">Discipline &amp; Habits</div>
+            <div class="hero-sub">Daily check-ins, streaks, and 7-day consistency dots.</div>
           </div>
-          <div class="habits-add-bar glass">
-            <input type="text" id="habitName" placeholder="Add a custom daily habit..." style="flex:1;min-width:220px;" />
-            <select id="habitPillar">
-              <option value="Discipline">Discipline</option>
-              <option value="Study">Study</option>
-              <option value="Fitness">Fitness</option>
-              <option value="Glow-Up">Glow-Up</option>
-            </select>
-            <button class="btn primary" id="habitAdd">+ Add Habit</button>
+        </div>
+        <div class="habits-add-bar glass">
+          <input type="text" id="habitName" placeholder="Add a custom daily habit..." style="flex:1;min-width:220px;" />
+          <select id="habitPillar"></select>
+          <button type="button" class="btn primary" id="habitAdd">+ Add Habit</button>
+        </div>
+        <div class="habits-add-bar glass" style="margin-top:-6px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;flex:1;min-width:240px;">
+            <input type="text" id="habitWidgetName" maxlength="28" placeholder="New widget name (up to 6 total)..." style="flex:1;min-width:220px;" />
+            <button type="button" class="btn" id="habitWidgetAdd">+ Add Widget</button>
           </div>
-          <div class="habits-grid-2x2" id="habitsGroupedGrid"></div>
-        </section>
+          <span class="badge" id="habitWidgetCount">4 / 6 widgets</span>
+        </div>
+        <div class="habits-grid-2x2" id="habitsGroupedGrid"></div>
+      </section>
 
-        <!-- GLOW-UP -->
-        <section class="view" id="view-glowup">
-          <div class="hero-head" style="margin-bottom:14px;">
-            <div>
-              <div class="hero-title">Exercise &amp; Glow-Up</div>
-              <div class="hero-sub">Workout split, grooming checklist, and body log.</div>
-            </div>
+      <!-- GLOW-UP -->
+      <section class="view" id="view-glowup">
+        <div class="hero-head" style="margin-bottom:14px;">
+          <div>
+            <div class="hero-title">Exercise &amp; Glow-Up</div>
+            <div class="hero-sub">Workout split, grooming checklist, and body log.</div>
           </div>
+        </div>
+        <div class="card glass">
+          <div class="workout-header-bar">
+            <div class="section-title" style="margin:0;">Weekly Workout Split</div>
+            <div class="day-pills" id="workoutDayPills"></div>
+          </div>
+          <div id="workoutDetail"></div>
+        </div>
+        <div class="grid-3">
+          <div class="routine-card glass"><div class="routine-title">AM Routine</div><div id="amRoutineList"></div></div>
+          <div class="routine-card glass"><div class="routine-title">PM Routine</div><div id="pmRoutineList"></div></div>
+          <div class="routine-card glass"><div class="routine-title">Weekly Reset</div><div id="weeklyResetList"></div></div>
+        </div>
+        <div class="card glass">
+          <div class="section-head"><div class="section-title">Body Progress Log</div></div>
+          <div class="body-log-row">
+            <input type="text" id="bodyWeight" placeholder="Metric (e.g. 67.5 kg)" style="width:200px;" />
+            <input type="text" id="bodyNote" placeholder="Note (skin, posture, energy)" style="flex:1;min-width:220px;" />
+            <button type="button" class="btn emerald" id="bodyAdd">+ Log</button>
+          </div>
+          <div id="bodyLogList"></div>
+        </div>
+      </section>
+
+      <!-- STUDIES -->
+      <section class="view" id="view-studies">
+        <div class="grid-2">
           <div class="card glass">
-            <div class="workout-header-bar">
-              <div class="section-title" style="margin:0;">Weekly Workout Split</div>
-              <div class="day-pills" id="workoutDayPills"></div>
+            <div class="section-head">
+              <div class="section-title">STUDYMETER</div>
+              <span class="studymeter-status" id="activeSessionBadge">IDLE</span>
             </div>
-            <div id="workoutDetail"></div>
-          </div>
-          <div class="grid-3">
-            <div class="routine-card glass"><div class="routine-title">AM Routine</div><div id="amRoutineList"></div></div>
-            <div class="routine-card glass"><div class="routine-title">PM Routine</div><div id="pmRoutineList"></div></div>
-            <div class="routine-card glass"><div class="routine-title">Weekly Reset</div><div id="weeklyResetList"></div></div>
-          </div>
-          <div class="card glass">
-            <div class="section-head"><div class="section-title">Body Progress Log</div></div>
-            <div class="body-log-row">
-              <input type="text" id="bodyWeight" placeholder="Metric (e.g. 67.5 kg)" style="width:200px;" />
-              <input type="text" id="bodyNote" placeholder="Note (skin, posture, energy)" style="flex:1;min-width:220px;" />
-              <button class="btn emerald" id="bodyAdd">+ Log</button>
-            </div>
-            <div id="bodyLogList"></div>
-          </div>
-        </section>
-
-        <!-- STUDIES -->
-        <section class="view" id="view-studies">
-          <div class="grid-2">
-            <div class="card glass">
-              <div class="section-head">
-                <div class="section-title">STUDYMETER</div>
-                <span class="studymeter-status" id="activeSessionBadge">IDLE</span>
-              </div>
-              <div class="studymeter-stage" id="studymeterStageMount">
-                <div class="studymeter-wrap" id="meterWrap">
-                  <div class="studymeter-ring-outer"></div>
-                  <div class="studymeter-ring-mid"></div>
-                  <div class="studymeter-center">
-                    <div class="studymeter-label">STUDYMETER</div>
-                    <div class="studymeter-time" id="liveTimer">00:00<span class="studymeter-ms">.00</span></div>
-                    <div class="studymeter-status" id="dialStatus">IDLE</div>
-                  </div>
-                </div>
-                <div class="studymeter-controls" id="meterControls">
-                  <button class="btn emerald" id="startSessionBtn">Start</button>
-                  <button class="btn warn" id="pauseSessionBtn" disabled>Pause</button>
-                  <button class="btn danger" id="stopSessionBtn" disabled>Stop &amp; Save</button>
-                </div>
-                <div class="meta" id="sessionStartInfo">Not running</div>
-              </div>
-              <div class="row-form" style="margin-top:14px;">
-                <select id="sessionSubject" style="flex:1;min-width:180px;"></select>
-                <button class="btn primary" id="focusModeBtn">Focus Mode</button>
-              </div>
-              <div class="sound-bar">
-                <button class="btn sound-btn" data-sound="rain" style="padding:5px 10px;font-size:11.5px;">Rain</button>
-                <button class="btn sound-btn" data-sound="white" style="padding:5px 10px;font-size:11.5px;">White Noise</button>
-                <button class="btn sound-btn" data-sound="hum" style="padding:5px 10px;font-size:11.5px;">Lo-Fi Hum</button>
-              </div>
-            </div>
-
-            <div class="card glass">
-              <div class="section-head">
-                <div class="section-title">Focus Cards</div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="badge" id="studyPhaseLabel">Phase 1: Studies</span>
-                  <button class="btn" id="editSubjectsBtn" style="padding:5px 10px;font-size:11.5px;">Edit</button>
+            <div class="studymeter-stage" id="studymeterStageMount">
+              <div class="studymeter-wrap" id="meterWrap">
+                <div class="studymeter-ring-outer"></div>
+                <div class="studymeter-ring-mid"></div>
+                <div class="studymeter-center">
+                  <div class="studymeter-label">STUDYMETER</div>
+                  <div class="studymeter-time" id="liveTimer">00:00<span class="studymeter-ms">.00</span></div>
+                  <div class="studymeter-status" id="dialStatus">IDLE</div>
                 </div>
               </div>
-              <div id="subjectsGrid"></div>
+              <div class="studymeter-controls" id="meterControls">
+                <button type="button" class="btn emerald" id="startSessionBtn">Start</button>
+                <button type="button" class="btn warn" id="pauseSessionBtn" disabled>Pause</button>
+                <button type="button" class="btn danger" id="stopSessionBtn" disabled>Stop &amp; Save</button>
+              </div>
+              <div class="meta" id="sessionStartInfo">Not running</div>
+            </div>
+            <div class="row-form" style="margin-top:14px;">
+              <select id="sessionSubject" style="flex:1;min-width:180px;"></select>
+              <button type="button" class="btn primary" id="focusModeBtn">Focus Mode</button>
+            </div>
+            <div class="sound-bar">
+              <button type="button" class="btn sound-btn" data-sound="rain" style="padding:5px 10px;font-size:11.5px;">Rain</button>
+              <button type="button" class="btn sound-btn" data-sound="white" style="padding:5px 10px;font-size:11.5px;">White Noise</button>
+              <button type="button" class="btn sound-btn" data-sound="hum" style="padding:5px 10px;font-size:11.5px;">Lo-Fi Hum</button>
             </div>
           </div>
 
           <div class="card glass">
             <div class="section-head">
-              <div class="section-title">Today's Logged Sessions</div>
-              <span class="badge" id="todaySessionsTotal">0h 00m</span>
+              <div class="section-title">Focus Cards</div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge" id="studyPhaseLabel">Phase 1: Studies</span>
+                <button type="button" class="btn" id="editSubjectsBtn" style="padding:5px 10px;font-size:11.5px;">Edit</button>
+              </div>
             </div>
-            <div id="todaySessionsList"></div>
+            <div id="subjectsGrid"></div>
           </div>
+        </div>
 
-          <div class="grid-2">
-            <div class="card glass"><div class="section-head"><div class="section-title">Study History — Daily Records</div></div><div id="historyDaily"></div></div>
-            <div class="card glass">
-              <div class="section-head"><div class="section-title">Weekly Totals &amp; Monthly Avg / Day</div></div>
-              <div id="historyWeekly"></div>
-              <div style="height:10px;"></div>
-              <div id="historyMonthly"></div>
-            </div>
+        <div class="card glass">
+          <div class="section-head">
+            <div class="section-title">Today's Logged Sessions</div>
+            <span class="badge" id="todaySessionsTotal">0h 00m</span>
           </div>
-        </section>
+          <div id="todaySessionsList"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card glass"><div class="section-head"><div class="section-title">Study History — Daily Records</div></div><div id="historyDaily"></div></div>
+          <div class="card glass">
+            <div class="section-head"><div class="section-title">Weekly Totals &amp; Monthly Avg / Day</div></div>
+            <div id="historyWeekly"></div>
+            <div style="height:10px;"></div>
+            <div id="historyMonthly"></div>
+          </div>
+        </div>
+      </section>
 
       <!-- MULTIPLAYER -->
       <section class="view" id="view-multiplayer">
@@ -716,9 +590,12 @@
         <div class="card glass">
           <div class="section-head">
             <div class="section-title">Leaderboard</div>
-            <div class="pill-switch" id="lbModeSwitch">
-              <button data-lb-mode="all" class="active">All-Time</button>
-              <button data-lb-mode="weekly">Weekly Duel</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Sync</button>
+              <div class="pill-switch" id="lbModeSwitch">
+                <button type="button" data-lb-mode="all" class="active">All-Time</button>
+                <button type="button" data-lb-mode="weekly">Weekly Duel</button>
+              </div>
             </div>
           </div>
           <div id="mpLeaderboard"></div>
@@ -732,7 +609,16 @@
           <div class="row-form" style="margin-top:0;">
             <input type="text" id="cfgName" placeholder="Your name" />
             <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="Daily study goal (hrs)" />
-            <button class="btn primary" id="cfgSave">Save Settings</button>
+            <button type="button" class="btn primary" id="cfgSave">Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="section-head"><div class="section-title">Multiplayer Cloud Sync (Supabase)</div><span class="badge" id="mpSyncStatus">Local Only</span></div>
+          <div class="row-form" style="margin-top:0;">
+            <input type="text" id="cfgSupabaseUrl" placeholder="Supabase URL (https://xxxx.supabase.co)" style="flex:1;min-width:220px;" />
+            <input type="text" id="cfgSupabaseKey" placeholder="Supabase Anon Key" style="flex:1;min-width:220px;" />
+            <button type="button" class="btn emerald" id="cfgSaveSync">Save &amp; Sync</button>
           </div>
         </div>
 
@@ -741,7 +627,7 @@
           <div class="row-form" style="margin-top:0;margin-bottom:12px;">
             <input type="text" id="schemeName" placeholder="Scheme name" style="flex:1;min-width:200px;" />
             <input type="date" id="schemeDate" />
-            <button class="btn emerald" id="schemeAdd">+ Add Scheme</button>
+            <button type="button" class="btn emerald" id="schemeAdd">+ Add Scheme</button>
           </div>
           <div id="schemesList"></div>
         </div>
@@ -750,7 +636,7 @@
           <div class="section-head"><div class="section-title">Phases Manager</div><span class="badge" id="phasesCountBadge">2 phases</span></div>
           <div class="row-form" style="margin-top:0;margin-bottom:12px;">
             <input type="text" id="newPhaseName" placeholder="New phase name" style="flex:1;min-width:220px;" />
-            <button class="btn emerald" id="addPhaseBtn">+ Add Phase</button>
+            <button type="button" class="btn emerald" id="addPhaseBtn">+ Add Phase</button>
           </div>
           <div id="phasesList"></div>
         </div>
@@ -758,11 +644,11 @@
         <div class="card glass">
           <div class="section-head"><div class="section-title">Backup &amp; Clean-Slate Controls</div></div>
           <div class="row-form">
-            <button class="btn" id="exportJson">Export JSON Backup</button>
-            <button class="btn" id="importJsonBtn">Import JSON</button>
+            <button type="button" class="btn" id="exportJson">Export JSON Backup</button>
+            <button type="button" class="btn" id="importJsonBtn">Import JSON</button>
             <input type="file" id="importFile" accept="application/json" style="display:none;" />
-            <button class="btn warn" id="resetRecordsBtn">Reset Records Only</button>
-            <button class="btn danger" id="resetAllBtn">Factory Reset Everything</button>
+            <button type="button" class="btn warn" id="resetRecordsBtn">Reset Records Only</button>
+            <button type="button" class="btn danger" id="resetAllBtn">Factory Reset Everything</button>
           </div>
         </div>
       </section>
@@ -772,33 +658,22 @@
   <!-- Focus Mode Overlay -->
   <div class="focus-overlay" id="focusOverlay">
     <div id="focusMount"></div>
-    <button class="btn" id="exitFocusBtn">Exit Focus (Esc)</button>
+    <button type="button" class="btn" id="exitFocusBtn">Exit Focus (Esc)</button>
   </div>
 
   <!-- Floating Mini-Timer Pill -->
   <div class="mini-timer-pill" id="miniTimerPill">
     <span class="studymeter-status" id="miniStatus">COUNTING</span>
     <strong id="miniTime" style="font-variant-numeric:tabular-nums;">00:00</strong>
-    <button class="btn warn" id="miniPauseBtn" style="padding:4px 10px;font-size:11px;border-radius:999px;">Pause</button>
+    <button type="button" class="btn warn" id="miniPauseBtn" style="padding:4px 10px;font-size:11px;border-radius:999px;">Pause</button>
   </div>
 
   <div class="toast" id="toast"></div>
   <div class="xp-burst" id="xpBurst">+10 XP</div>
-  <div class="magnetic-cursor" id="magneticCursor" aria-hidden="true"></div>
-  <div id="nameModal" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,0.78);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
-    <div class="card glass" style="max-width:420px;width:100%;margin:0;padding:24px;">
-      <div class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
-      <div class="meta" style="margin-bottom:14px;">Enter your name once to set up your profile.</div>
-      <div class="row-form" style="margin-top:0;">
-        <input type="text" id="joinNameInput" placeholder="Your name..." style="flex:1;min-width:180px;" />
-        <button class="btn emerald" id="joinNameBtn">Join Leaderboard</button>
-      </div>
-    </div>
-  </div>
 
   <script>
     (function () {
-      const STORAGE_KEY = "life_planner_2027_v8";
+      const STORAGE_KEY = "life_planner_2027_v9";
       const PHASE_1_SUBJECTS = ["Standard Mathematics", "Science", "Social Science", "English", "French"];
       const PHASE_2_SUBJECTS = ["ACCA — BT", "ACCA — MA", "ACCA — FA", "Excel & SQL", "Case Studies"];
       const WORKOUT_SPLIT = [
@@ -852,6 +727,12 @@
             { id: 2, name: "Phase 2: ACCA & Skills", subjects: PHASE_2_SUBJECTS.map((n, i) => ({ id: "p2_" + i, name: n })) }
           ],
           profile: { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" },
+          sync: { url: "", anonKey: "", lastSyncedAt: "" },
+          remotePlayers: [
+            { id: "friend_aria", name: "Aria", xp: 420, weeklyXp: 135, online: true, lastSeen: "online" },
+            { id: "friend_liam", name: "Liam", xp: 295, weeklyXp: 90, online: false, lastSeen: "last seen 2h ago" },
+            { id: "friend_noah", name: "Noah", xp: 160, weeklyXp: 55, online: false, lastSeen: "last seen yesterday" }
+          ],
           schemes: [],
           top3: [],
           habits: [
@@ -861,7 +742,10 @@
             { id: "h4", name: "Complete daily workout split", pillar: "Fitness", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
             { id: "h5", name: "AM skincare + SPF", pillar: "Glow-Up", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] }
           ],
+          habitWidgets: ["Discipline", "Study", "Fitness", "Glow-Up"],
+          editingHabitWidgetIdx: null,
           selectedWorkoutDay: "Mon",
+          editingGlowSection: false,
           workoutSplit: JSON.parse(JSON.stringify(WORKOUT_SPLIT)),
           workoutDone: { Mon: false, Tue: false, Wed: false, Thu: false, Fri: false, Sat: false, Sun: false },
           editingSubjects: false,
@@ -870,11 +754,6 @@
           activeSession: null,
           studySessions: []
         };
-      }
-
-      function getRankTitle(level) {
-        const titles = ["Initiate", "Focused", "Disciplined", "Architect", "Locked In", "Ascendant"];
-        return titles[Math.min(titles.length - 1, Math.max(0, level - 1))];
       }
 
       function triggerXpBurst(amount, leveledUp = false) {
@@ -886,9 +765,22 @@
         triggerXpBurst._t = setTimeout(() => el.classList.remove("show"), 1300);
       }
 
+      function getElapsedMs() {
+        const s = state.activeSession;
+        if (!s) return 0;
+        const base = s.accumulatedMs || 0;
+        return s.paused ? base : base + Math.max(0, Date.now() - s.startTs);
+      }
+
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
         return Math.floor(totalSec / 60) + Math.max(0, Number(state.bonusXp) || 0);
+      }
+
+      function getLevelInfo(totalXp) {
+        let level = 1, threshold = 50, rem = Math.max(0, Math.floor(totalXp || 0));
+        while (rem >= threshold) { rem -= threshold; level += 1; threshold *= 3; }
+        return { level, currentXp: rem, neededXp: threshold, pct: Math.min(100, Math.round((rem / threshold) * 100)) };
       }
 
       function awardXp(amount) {
@@ -908,8 +800,13 @@
           const parsed = JSON.parse(raw);
           const merged = Object.assign({}, base, parsed);
           merged.profile = Object.assign({}, base.profile, parsed.profile || {});
+          merged.sync = Object.assign({}, base.sync, parsed.sync || {});
+          merged.remotePlayers = Array.isArray(parsed.remotePlayers) ? parsed.remotePlayers : base.remotePlayers;
           merged.phases = Array.isArray(parsed.phases) && parsed.phases.length ? parsed.phases : base.phases;
           merged.habits = Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : base.habits;
+          merged.habitWidgets = Array.isArray(parsed.habitWidgets) && parsed.habitWidgets.length
+            ? parsed.habitWidgets.slice(0, 6)
+            : base.habitWidgets;
           merged.top3 = Array.isArray(parsed.top3) ? parsed.top3 : [];
           merged.schemes = Array.isArray(parsed.schemes) ? parsed.schemes : [];
           merged.workoutSplit = Array.isArray(parsed.workoutSplit) && parsed.workoutSplit.length ? parsed.workoutSplit : base.workoutSplit;
@@ -944,7 +841,6 @@
         return state.phases.find(p => String(p.id) === String(state.phase)) || state.phases[0];
       }
 
-      // Compute total logged seconds for a subject (supports legacy string entries + subjectId mapping)
       function getSubjectSeconds(phaseId, subEntry) {
         const isObj = typeof subEntry === "object" && subEntry !== null;
         const subId = isObj ? subEntry.id : null;
@@ -968,13 +864,6 @@
         return phase.subjects;
       }
 
-      function getElapsedMs() {
-        const s = state.activeSession;
-        if (!s) return 0;
-        const base = s.accumulatedMs || 0;
-        return s.paused ? base : base + Math.max(0, Date.now() - s.startTs);
-      }
-
       function getSecondsForDate(dKey) {
         let sum = state.studySessions.filter(s => s.date === dKey).reduce((a, b) => a + (b.durationSec || 0), 0);
         if (state.activeSession && state.activeSession.dateKey === dKey) {
@@ -987,12 +876,6 @@
         const wk = weekKey(todayKey());
         return state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) +
           (state.activeSession && weekKey(state.activeSession.dateKey) === wk ? Math.floor(getElapsedMs() / 1000) : 0);
-      }
-
-      function getLevelInfo(totalXp) {
-        let level = 1, threshold = 50, rem = Math.max(0, Math.floor(totalXp || 0));
-        while (rem >= threshold) { rem -= threshold; level += 1; threshold *= 3; }
-        return { level, currentXp: rem, neededXp: threshold, pct: Math.min(100, Math.round((rem / threshold) * 100)) };
       }
 
       function updateTimerUI() {
@@ -1025,11 +908,7 @@
         if (dialStatusEl) dialStatusEl.textContent = statusLabel;
 
         const infoEl = document.getElementById("sessionStartInfo");
-        if (infoEl) {
-          infoEl.textContent = running
-            ? `${s.subject} · ${paused ? "Paused" : "Running"}`
-            : "Not running";
-        }
+        if (infoEl) infoEl.textContent = running ? `${s.subject} · ${paused ? "Paused" : "Running"}` : "Not running";
 
         const pill = document.getElementById("miniTimerPill");
         const miniTime = document.getElementById("miniTime");
@@ -1076,7 +955,7 @@
         document.getElementById("studyPhaseLabel").textContent = curPhase.name;
 
         document.getElementById("phaseSwitch").innerHTML = state.phases.map(p =>
-          `<button data-phase="${esc(p.id)}" class="${String(p.id) === String(curPhase.id) ? "active" : ""}">${esc(p.name)}</button>`
+          `<button type="button" data-phase="${esc(p.id)}" class="${String(p.id) === String(curPhase.id) ? "active" : ""}">${esc(p.name)}</button>`
         ).join("");
 
         const todaySec = getSecondsForDate(tKey);
@@ -1090,11 +969,7 @@
         document.getElementById("kpiStreak").textContent = `${bestStreak} d`;
         document.getElementById("kpiStudyTarget").textContent = `Daily goal: ${state.profile.dailyStudyGoalHrs}h study`;
 
-        const milestones = state.schemes.map((s, i) => ({
-          label: `${s.name} (${s.date})`,
-          date: s.date,
-          tone: i % 2 ? "emerald" : "amber"
-        }));
+        const milestones = state.schemes.map((s, i) => ({ label: `${s.name} (${s.date})`, date: s.date, tone: i % 2 ? "emerald" : "amber" }));
         document.getElementById("countdowns").innerHTML = milestones.length
           ? milestones.map(m => {
               const diff = Math.ceil((new Date(m.date + "T00:00:00") - new Date(tKey + "T00:00:00")) / 86400000);
@@ -1108,9 +983,10 @@
 
         document.getElementById("top3Count").textContent = `${state.top3.length}/3`;
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
-          <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button class="habit-del-btn" data-del-top3="${i}">×</button></div>
+          <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button type="button" class="habit-del-btn" data-del-top3="${i}">×</button></div>
         `).join("") : `<div class="empty-box">No priorities set yet.</div>`;
         renderHeatmap();
+
         const myXp = getMyTotalXp();
         const lv = getLevelInfo(myXp);
         const wk = weekKey(tKey);
@@ -1118,85 +994,166 @@
         const mode = state.lbMode === "weekly" ? "weekly" : "all";
         const shownXp = mode === "weekly" ? myWeeklyXp : myXp;
 
+        const isOnline = navigator.onLine !== false;
+        const myEntry = {
+          id: "me",
+          name: `${state.profile.name} (You)`,
+          xp: shownXp,
+          isMe: true,
+          online: isOnline,
+          lastSeen: isOnline ? "online" : `last seen ${tKey}`
+        };
+
+        const friends = (Array.isArray(state.remotePlayers) ? state.remotePlayers : []).map(p => ({
+          id: p.id || p.name,
+          name: p.name || "Player",
+          xp: mode === "weekly" ? Number(p.weeklyXp ?? p.xp ?? 0) : Number(p.xp ?? 0),
+          isMe: false,
+          online: Boolean(p.online),
+          lastSeen: p.online ? "online" : (p.lastSeen || "last seen recently")
+        }));
+
+        const entries = [myEntry, ...friends].sort((a, b) => b.xp - a.xp);
+        const myRank = Math.max(1, entries.findIndex(e => e.isMe) + 1);
+
         document.querySelectorAll("#lbModeSwitch button").forEach(btn => btn.classList.toggle("active", btn.dataset.lbMode === mode));
         document.getElementById("mpMyLevel").textContent = `Level ${lv.level}`;
         document.getElementById("mpMyXp").textContent = `${shownXp} XP`;
-        document.getElementById("mpMyRank").textContent = "#1";
+        document.getElementById("mpMyRank").textContent = `#${myRank}`;
         document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} Progress`;
         document.getElementById("mpProgressText").textContent = `${lv.currentXp} / ${lv.neededXp} XP`;
         document.getElementById("mpProgressBar").style.width = `${lv.pct}%`;
-        const isOnline = navigator.onLine !== false;
-        const lastSeenText = isOnline ? "online" : `last seen ${tKey}`;
-        document.getElementById("mpLeaderboard").innerHTML = `
+
+        const medals = ["🥇", "🥈", "🥉"];
+        document.getElementById("mpLeaderboard").innerHTML = entries.map((p, idx) => `
           <div class="list-item">
             <div class="list-left" style="flex-wrap:wrap;gap:6px;">
-              <strong>🥇 ${esc(state.profile.name)} (You)</strong>
+              <strong>${medals[idx] || `#${idx + 1}`} ${esc(p.name)}</strong>
               <span class="presence-wrap">
-                <span class="presence-dot ${isOnline ? "online" : "offline"}"></span>
-                <span>${esc(lastSeenText)}</span>
+                <span class="presence-dot ${p.online ? "online" : "offline"}"></span>
+                <span>${esc(p.lastSeen)}</span>
               </span>
             </div>
-            <span class="badge">${shownXp} XP</span>
-          </div>`;
+            <span class="badge">${p.xp} XP</span>
+          </div>`).join("");
 
-        document.getElementById("schemesCountBadge").textContent = `${state.schemes.length} schemes`;
-        document.getElementById("schemesList").innerHTML = state.schemes.length ? state.schemes.map(s =>
-          `<div class="list-item"><div><div class="list-title">${esc(s.name)}</div><div class="meta">${esc(s.date)}</div></div><button class="habit-del-btn" data-del-scheme="${esc(s.id)}">×</button></div>`
-        ).join("") : `<div class="empty-box">No custom schemes yet.</div>`;
+        const urlInp = document.getElementById("cfgSupabaseUrl");
+        const keyInp = document.getElementById("cfgSupabaseKey");
+        const syncBadge = document.getElementById("mpSyncStatus");
+        if (urlInp) urlInp.value = state.sync?.url || "";
+        if (keyInp) keyInp.value = state.sync?.anonKey || "";
+        if (syncBadge) {
+          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? "Cloud Linked" : "Local Only";
+        }
+        const pillars = Array.isArray(state.habitWidgets) && state.habitWidgets.length
+          ? state.habitWidgets.slice(0, 6)
+          : ["Discipline", "Study", "Fitness", "Glow-Up"];
+        state.habitWidgets = pillars;
+        const pillarSel = document.getElementById("habitPillar");
+        if (pillarSel) {
+          const prevPillar = pillarSel.value;
+          pillarSel.innerHTML = pillars.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+          if (pillars.includes(prevPillar)) pillarSel.value = prevPillar;
+        }
+        const widgetCountBadge = document.getElementById("habitWidgetCount");
+        if (widgetCountBadge) widgetCountBadge.textContent = `${pillars.length} / 6 widgets`;
+        const widgetAddBtn = document.getElementById("habitWidgetAdd");
+        if (widgetAddBtn) widgetAddBtn.disabled = pillars.length >= 6;
 
-        document.getElementById("phasesCountBadge").textContent = `${state.phases.length} phases`;
-        document.getElementById("phasesList").innerHTML = state.phases.map(p =>
-          `<div class="list-item"><span class="list-title">${esc(p.name)}</span><span class="badge">${(p.subjects || []).length} subjects</span></div>`
-        ).join("");
-
-        const pillars = ["Discipline", "Study", "Fitness", "Glow-Up"];
         const habitsGrid = document.getElementById("habitsGroupedGrid");
         if (habitsGrid) {
-          habitsGrid.innerHTML = pillars.map(pillar => {
-            const items = state.habits.filter(h => (h.pillar || "Discipline") === pillar);
+          habitsGrid.innerHTML = pillars.map((pillar, pIdx) => {
+            const items = state.habits.filter(h => (h.pillar || pillars[0]) === pillar);
+            const isEditing = state.editingHabitWidgetIdx === pIdx;
+            const removeBtn = pillars.length > 1
+              ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-widget="${pIdx}">Remove</button>`
+              : "";
+            const editPanel = isEditing ? `
+              <div class="widget-rename-bar row-form" style="margin-top:0;margin-bottom:10px;">
+                <input type="text" maxlength="28" value="${esc(pillar)}" data-widget-rename-input="${pIdx}" style="flex:1;min-width:140px;" />
+                <button type="button" class="btn primary" style="padding:6px 10px;font-size:11.5px;" data-save-widget="${pIdx}">Save</button>
+                <button type="button" class="btn" style="padding:6px 10px;font-size:11.5px;" data-cancel-widget="1">Cancel</button>
+                ${removeBtn}
+              </div>
+            ` : "";
             return `
-              <div class="habit-group-card glass">
-                <div class="habit-group-title">${pillar}</div>
+              <div class="habit-group-card glass" data-widget-idx="${pIdx}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+                  <div class="habit-group-title" style="margin-bottom:0;">${esc(pillar)}</div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" data-edit-widget="${pIdx}">${isEditing ? "Editing" : "Edit"}</button>
+                  </div>
+                </div>
+                ${editPanel}
                 ${items.length ? items.map(h => `
                   <div class="habit-row">
                     <div class="list-left"><input type="checkbox" ${h.doneToday ? "checked" : ""} data-habit="${h.id}" /><span class="list-title ${h.doneToday ? "done" : ""}">${esc(h.name)}</span></div>
                     <div class="habit-row-right">
                       <div class="dots-7">${(h.history || [0,0,0,0,0,0,0]).map(v => `<span class="dot-7 ${v ? "on" : ""}"></span>`).join("")}</div>
                       <span class="habit-streak">${h.streak || 0}d</span>
-                      <button class="habit-del-btn" data-del-habit="${h.id}">×</button>
+                      <button type="button" class="habit-del-btn" data-del-habit="${h.id}">×</button>
                     </div>
                   </div>
-                `).join("") : `<div class="empty-box">No ${pillar} habits yet.</div>`}
+                `).join("") : `<div class="empty-box">No ${esc(pillar)} habits yet.</div>`}
               </div>
             `;
           }).join("");
+          if (state.editingHabitWidgetIdx !== null) {
+            const inp = habitsGrid.querySelector(`[data-widget-rename-input="${state.editingHabitWidgetIdx}"]`);
+            if (inp) { inp.focus(); inp.select(); }
+          }
         }
 
         const day = state.selectedWorkoutDay || "Mon";
         const dayPills = document.getElementById("workoutDayPills");
         if (dayPills) {
           dayPills.innerHTML = state.workoutSplit.map(w =>
-            `<button class="day-pill ${w.day === day ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>`
+            `<button type="button" class="day-pill ${w.day === day ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>`
           ).join("");
         }
         const cw = state.workoutSplit.find(w => w.day === day) || state.workoutSplit[0];
         const wDone = Boolean(state.workoutDone[cw.day]);
+        const editingGlow = Boolean(state.editingGlowSection);
         document.getElementById("workoutDetail").innerHTML = `
-          <div class="workout-detail-box">
-            <div><div class="workout-detail-title ${wDone ? "done" : ""}">${cw.day}: ${esc(cw.focus)}</div><ul class="workout-exercises">${cw.exercises.map(ex => `<li>${esc(ex)}</li>`).join("")}</ul></div>
-            <div class="workout-edit-actions"><button class="btn ${wDone ? "emerald" : ""}" data-toggle-workout="${cw.day}">${wDone ? "Completed ✓" : "Mark Complete"}</button></div>
+          <div class="workout-detail-box" style="flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%;">
+              <div style="flex:1;min-width:220px;">
+                <div class="workout-detail-title ${wDone ? "done" : ""}">${cw.day}: ${esc(cw.focus)}</div>
+                <ul class="workout-exercises">${cw.exercises.map(ex => `<li>${esc(ex)}</li>`).join("")}</ul>
+              </div>
+              <div class="workout-edit-actions" style="margin-left:auto;">
+                <button type="button" class="btn" id="toggleGlowEditBtn">${editingGlow ? "Done Editing" : "Edit"}</button>
+                <button type="button" class="btn ${wDone ? "emerald" : ""}" data-toggle-workout="${cw.day}">${wDone ? "Completed ✓" : "Mark Complete"}</button>
+              </div>
+            </div>
+            ${editingGlow ? `
+              <div style="border-top:1px solid var(--glass-border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+                <div class="row-form" style="margin-top:0;">
+                  <input type="text" id="glowFocusInput" value="${esc(cw.focus)}" placeholder="Focus (e.g. Push)" style="flex:1;min-width:180px;" />
+                  <button type="button" class="btn emerald" id="saveGlowDayBtn">Save Day</button>
+                  ${state.workoutSplit.length > 1 ? `<button type="button" class="btn danger" id="removeGlowDayBtn">Remove</button>` : ""}
+                </div>
+                <textarea id="glowExercisesTextarea" class="workout-edit-textarea" style="margin-top:0;">${esc(cw.exercises.join("\n"))}</textarea>
+              </div>
+            ` : ""}
           </div>`;
 
         ["am", "pm", "weekly"].forEach(k => {
           const el = document.getElementById(`${k}RoutineList`);
           if (!el) return;
           el.innerHTML = (state.glowRoutines[k] || []).map(item => `
-            <label class="routine-item"><input type="checkbox" ${item.done ? "checked" : ""} data-routine="${k}" data-routine-id="${item.id}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></label>
+            <div class="routine-item" style="justify-content:space-between;">
+              <label style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
+                <input type="checkbox" ${item.done ? "checked" : ""} data-routine="${k}" data-routine-id="${item.id}" />
+                <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
+              </label>
+              ${editingGlow ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-routine="${k}" data-routine-id="${item.id}">Remove</button>` : ""}
+            </div>
           `).join("");
         });
 
         document.getElementById("bodyLogList").innerHTML = state.bodyLogs.length ? state.bodyLogs.map((b, i) => `
-          <div class="list-item" style="margin-top:8px;"><div><div class="list-title">${esc(b.weight || "Entry")}</div><div class="meta">${esc(b.date)} ${esc(b.note || "")}</div></div><button class="habit-del-btn" data-del-body="${i}">×</button></div>
+          <div class="list-item" style="margin-top:8px;"><div><div class="list-title">${esc(b.weight || "Entry")}</div><div class="meta">${esc(b.date)} ${esc(b.note || "")}</div></div><button type="button" class="habit-del-btn" data-del-body="${i}">×</button></div>
         `).join("") : "";
 
         const sel = document.getElementById("sessionSubject");
@@ -1213,8 +1170,8 @@
             <div class="meta">Rename in place to keep logged hours; add a new line to start at 0h:</div>
             <textarea id="editSubjectsTextarea" class="workout-edit-textarea" style="margin-top:0;min-height:132px;">${esc(phaseSubjects.map(s => s.name).join("\n"))}</textarea>
             <div style="display:flex;gap:8px;justify-content:flex-end;">
-              <button class="btn" id="cancelSubjectsBtn">Cancel</button>
-              <button class="btn emerald" id="saveSubjectsBtn">Save List</button>
+              <button type="button" class="btn" id="cancelSubjectsBtn">Cancel</button>
+              <button type="button" class="btn emerald" id="saveSubjectsBtn">Save List</button>
             </div>
           </div>
         ` : phaseSubjects.map(sub => {
@@ -1354,40 +1311,88 @@
         const s = state.activeSession;
         if (!s) return;
         const dur = Math.max(1, Math.floor(getElapsedMs() / 1000));
-        state.studySessions.unshift({ id: "s_" + Date.now(), date: s.dateKey, subject: s.subject, subjectId: s.subjectId || null, phaseId: s.phaseId || state.phase, durationSec: dur });
+        state.studySessions.unshift({
+          id: "s_" + Date.now(),
+          date: s.dateKey,
+          subject: s.subject,
+          subjectId: s.subjectId || null,
+          phaseId: s.phaseId || state.phase,
+          durationSec: dur
+        });
         state.activeSession = null;
         saveState();
         renderAll();
         showToast(`Saved ${fmtHM(dur)}`);
       });
 
-      document.getElementById("top3Add").addEventListener("click", () => {
-        const inp = document.getElementById("top3Input");
-        if (!inp.value.trim() || state.top3.length >= 3) return;
-        state.top3.push({ text: inp.value.trim(), done: false });
-        inp.value = "";
-        saveState();
-        renderAll();
-      });
+      async function syncMultiplayerBoard() {
+        const url = (state.sync?.url || "").trim().replace(/\/+$/, "");
+        const key = (state.sync?.anonKey || "").trim();
+        const myXp = getMyTotalXp();
+        const wk = weekKey(todayKey());
+        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
 
-      document.getElementById("habitAdd").addEventListener("click", () => {
-        const name = document.getElementById("habitName").value.trim();
-        if (!name) return;
-        state.habits.push({ id: "h_" + Date.now(), name, pillar: document.getElementById("habitPillar").value, streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] });
-        document.getElementById("habitName").value = "";
-        saveState();
-        renderAll();
-      });
+        if (!url || !key) {
+          renderAll();
+          showToast("Showing local friends (add Supabase in Settings to live-sync)");
+          return;
+        }
 
-      document.getElementById("bodyAdd").addEventListener("click", () => {
-        const weight = document.getElementById("bodyWeight").value.trim();
-        const note = document.getElementById("bodyNote").value.trim();
-        if (!weight && !note) return;
-        state.bodyLogs.unshift({ date: todayKey(), weight, note });
-        document.getElementById("bodyWeight").value = "";
-        document.getElementById("bodyNote").value = "";
+        try {
+          const endpoint = `${url}/rest/v1/leaderboard_players`;
+          const headers = {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          };
+
+          await fetch(`${endpoint}?on_conflict=name`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify([{
+              name: state.profile.name || "Champ",
+              xp: myXp,
+              weekly_xp: myWeeklyXp,
+              online: navigator.onLine !== false,
+              last_seen: new Date().toISOString()
+            }])
+          });
+
+          const res = await fetch(`${endpoint}?select=name,xp,weekly_xp,online,last_seen&order=xp.desc&limit=30`, { headers });
+          if (!res.ok) throw new Error("Supabase fetch failed");
+          const rows = await res.json();
+          const meName = (state.profile.name || "Champ").trim().toLowerCase();
+
+          state.remotePlayers = rows
+            .filter(r => String(r.name || "").trim().toLowerCase() !== meName)
+            .map((r, i) => ({
+              id: `sb_${i}_${r.name}`,
+              name: r.name,
+              xp: Number(r.xp || 0),
+              weeklyXp: Number(r.weekly_xp || 0),
+              online: Boolean(r.online),
+              lastSeen: r.online ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "last seen recently")
+            }));
+          state.sync.lastSyncedAt = new Date().toISOString();
+          saveState();
+          renderAll();
+          showToast("Leaderboard synced");
+        } catch {
+          renderAll();
+          showToast("Cloud sync failed — showing cached friends");
+        }
+      }
+
+      document.getElementById("mpSyncBtn")?.addEventListener("click", syncMultiplayerBoard);
+      document.getElementById("cfgSaveSync")?.addEventListener("click", () => {
+        state.sync = {
+          url: document.getElementById("cfgSupabaseUrl")?.value.trim() || "",
+          anonKey: document.getElementById("cfgSupabaseKey")?.value.trim() || "",
+          lastSyncedAt: state.sync?.lastSyncedAt || ""
+        };
         saveState();
-        renderAll();
+        syncMultiplayerBoard();
       });
 
       document.getElementById("cfgSave").addEventListener("click", () => {
@@ -1422,60 +1427,89 @@
       document.addEventListener("click", e => {
         const b = e.target.closest("button");
         if (!b) return;
-        if (b.id === "editSubjectsBtn") {
-          state.editingSubjects = !state.editingSubjects;
+        if (b.id === "toggleGlowEditBtn") {
+          state.editingGlowSection = !state.editingGlowSection;
           renderAll();
           return;
         }
-        if (b.id === "cancelSubjectsBtn") {
-          state.editingSubjects = false;
-          renderAll();
-          return;
-        }
-        if (b.id === "saveSubjectsBtn") {
-          const ta = document.getElementById("editSubjectsTextarea");
-          const lines = ta ? ta.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
-          if (!lines.length) {
-            showToast("Add at least one subject");
-            return;
+        if (b.id === "saveGlowDayBtn") {
+          const day = state.selectedWorkoutDay || "Mon";
+          const cw = state.workoutSplit.find(w => w.day === day);
+          if (cw) {
+            const focusVal = document.getElementById("glowFocusInput")?.value.trim() || cw.focus;
+            const lines = (document.getElementById("glowExercisesTextarea")?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
+            cw.focus = focusVal;
+            if (lines.length) cw.exercises = lines;
+            saveState();
+            renderAll();
+            showToast("Workout day updated");
           }
-          const curPhase = getCurrentPhase();
-          const oldSubs = normalizePhaseSubjects(curPhase);
-          const usedIds = new Set();
-          const nextSubs = lines.map((name, idx) => {
-            // 1. Exact name match (reordering / unchanged)
-            let match = oldSubs.find(o => !usedIds.has(o.id) && o.name === name);
-            // 2. Positional match when editing an existing subject in place
-            if (!match && idx < oldSubs.length && !usedIds.has(oldSubs[idx].id)) {
-              match = oldSubs[idx];
-            }
-            if (match) {
-              usedIds.add(match.id);
-              // Backfill subjectId onto existing sessions for this subject so timing stays linked
-              state.studySessions.forEach(sess => {
-                if (!sess.subjectId && sess.subject === match.name && (!sess.phaseId || String(sess.phaseId) === String(curPhase.id))) {
-                  sess.subjectId = match.id;
-                }
-                if (sess.subjectId === match.id) {
-                  sess.subject = name;
-                }
-              });
-              if (state.activeSession && state.activeSession.subjectId === match.id) {
-                state.activeSession.subject = name;
-              }
-              return { id: match.id, name };
-            }
-            // Newly added subject starts fresh at 0h
-            return { id: `sub_${curPhase.id}_${Date.now()}_${idx}`, name };
-          });
-          curPhase.subjects = nextSubs;
-          state.editingSubjects = false;
+          return;
+        }
+        if (b.id === "removeGlowDayBtn") {
+          if (state.workoutSplit.length <= 1) return;
+          const day = state.selectedWorkoutDay || "Mon";
+          state.workoutSplit = state.workoutSplit.filter(w => w.day !== day);
+          state.selectedWorkoutDay = state.workoutSplit[0].day;
           saveState();
           renderAll();
-          showToast("Focus cards updated (timing preserved)");
+          showToast("Workout day removed");
           return;
         }
-        if (b.dataset.phase) state.phase = b.dataset.phase;
+        if (b.dataset.delRoutine) {
+          const k = b.dataset.delRoutine;
+          const rid = b.dataset.routineId;
+          state.glowRoutines[k] = (state.glowRoutines[k] || []).filter(item => item.id !== rid);
+          saveState();
+          renderAll();
+          showToast("Routine item removed");
+          return;
+        }
+        if (b.dataset.editWidget !== undefined) {
+          const idx = Number(b.dataset.editWidget);
+          state.editingHabitWidgetIdx = state.editingHabitWidgetIdx === idx ? null : idx;
+          renderAll();
+          return;
+        }
+        if (b.dataset.saveWidget !== undefined) {
+          const idx = Number(b.dataset.saveWidget);
+          const widgets = state.habitWidgets || [];
+          const current = widgets[idx];
+          const inp = document.querySelector(`[data-widget-rename-input="${idx}"]`);
+          const nextName = inp ? inp.value.trim() : "";
+          if (!current || !nextName || nextName === current) {
+            state.editingHabitWidgetIdx = null;
+            renderAll();
+            return;
+          }
+          if (widgets.some((w, i) => i !== idx && w.toLowerCase() === nextName.toLowerCase())) {
+            showToast("Widget already exists");
+            return;
+          }
+          widgets[idx] = nextName;
+          state.habits.forEach(h => { if ((h.pillar || current) === current) h.pillar = nextName; });
+          state.editingHabitWidgetIdx = null;
+          saveState();
+          renderAll();
+          showToast("Widget updated");
+          return;
+        }
+        if (b.dataset.cancelWidget !== undefined) {
+          state.editingHabitWidgetIdx = null;
+          renderAll();
+          return;
+        }
+        if (b.dataset.delWidget !== undefined) {
+          const idx = Number(b.dataset.delWidget);
+          const widgets = state.habitWidgets || [];
+          const removed = widgets[idx];
+          if (!removed || widgets.length <= 1) return;
+          widgets.splice(idx, 1);
+          const fallback = widgets[0];
+          state.habits.forEach(h => { if (h.pillar === removed) h.pillar = fallback; });
+          if (state.editingHabitWidgetIdx === idx) state.editingHabitWidgetIdx = null;
+          showToast("Widget removed");
+        } else if (b.dataset.phase) state.phase = b.dataset.phase;
         else if (b.dataset.lbMode) state.lbMode = b.dataset.lbMode;
         else if (b.dataset.workoutDay) state.selectedWorkoutDay = b.dataset.workoutDay;
         else if (b.dataset.toggleWorkout) state.workoutDone[b.dataset.toggleWorkout] = !state.workoutDone[b.dataset.toggleWorkout];
@@ -1488,78 +1522,45 @@
         renderAll();
       });
 
-      setInterval(() => {
-        if (state.activeSession) updateTimerUI();
-      }, 100);
+      setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
 
-      // Transparent magnetic cursor aura + per-element follow
+      // Transparent magnetic cursor pull (no colored overlays or circles)
       (function initMagneticCursor() {
         if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
-        const aura = document.getElementById("magneticCursor");
         const BOX_SEL = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
         const MAGNET_SEL = ".btn, .nav-btn, .day-pill, .habit-row, .routine-item, .list-item";
-
-        let targetX = -999, targetY = -999;
-        let curX = -999, curY = -999;
-        let activeMagnet = null;
-        let activeBox = null;
+        let activeMagnet = null, activeBox = null;
 
         function resetEl(el) {
           if (!el) return;
           el.style.setProperty("--mx", "0px");
           el.style.setProperty("--my", "0px");
           el.style.setProperty("--ms", "1");
-          el.style.setProperty("--glow", "0");
         }
 
         document.addEventListener("pointermove", e => {
           const magnet = e.target.closest(MAGNET_SEL);
           const box = e.target.closest(BOX_SEL);
-
-          if (magnet !== activeMagnet) {
-            resetEl(activeMagnet);
-            activeMagnet = magnet;
-          }
-          if (box !== activeBox) {
-            resetEl(activeBox);
-            activeBox = box;
-          }
+          if (magnet !== activeMagnet) { resetEl(activeMagnet); activeMagnet = magnet; }
+          if (box !== activeBox) { resetEl(activeBox); activeBox = box; }
 
           if (box) {
             const r = box.getBoundingClientRect();
-            const relX = e.clientX - r.left;
-            const relY = e.clientY - r.top;
-            const nx = (relX / r.width) - 0.5;
-            const ny = (relY / r.height) - 0.5;
+            const nx = ((e.clientX - r.left) / Math.max(1, r.width)) - 0.5;
+            const ny = ((e.clientY - r.top) / Math.max(1, r.height)) - 0.5;
             box.style.setProperty("--mx", `${(nx * 6).toFixed(2)}px`);
             box.style.setProperty("--my", `${(ny * 6).toFixed(2)}px`);
             box.style.setProperty("--ms", "1.008");
-            box.style.setProperty("--px", `${relX.toFixed(1)}px`);
-            box.style.setProperty("--py", `${relY.toFixed(1)}px`);
-            box.style.setProperty("--glow", "1");
           }
 
           if (magnet) {
             const r = magnet.getBoundingClientRect();
-            const relX = e.clientX - r.left;
-            const relY = e.clientY - r.top;
-            const nx = (relX / r.width) - 0.5;
-            const ny = (relY / r.height) - 0.5;
+            const nx = ((e.clientX - r.left) / Math.max(1, r.width)) - 0.5;
+            const ny = ((e.clientY - r.top) / Math.max(1, r.height)) - 0.5;
             const pull = magnet.classList.contains("btn") || magnet.classList.contains("nav-btn") ? 8 : 4;
             magnet.style.setProperty("--mx", `${(nx * pull).toFixed(2)}px`);
             magnet.style.setProperty("--my", `${(ny * pull).toFixed(2)}px`);
             magnet.style.setProperty("--ms", "1.02");
-            magnet.style.setProperty("--px", `${relX.toFixed(1)}px`);
-            magnet.style.setProperty("--py", `${relY.toFixed(1)}px`);
-            magnet.style.setProperty("--glow", "1");
-            targetX = r.left + r.width * 0.5 + nx * 18;
-            targetY = r.top + r.height * 0.5 + ny * 18;
-            aura?.classList.add("active", "snapped");
-          } else {
-            targetX = e.clientX;
-            targetY = e.clientY;
-            aura?.classList.add("active");
-            aura?.classList.remove("snapped");
           }
         }, { passive: true });
 
@@ -1568,19 +1569,23 @@
           resetEl(activeBox);
           activeMagnet = null;
           activeBox = null;
-          aura?.classList.remove("active", "snapped");
         });
 
-        function tick() {
-          if (aura) {
-            curX += (targetX - curX) * 0.22;
-            curY += (targetY - curY) * 0.22;
-            const size = aura.classList.contains("snapped") ? 60 : 95;
-            aura.style.transform = `translate3d(${(curX - size).toFixed(1)}px, ${(curY - size).toFixed(1)}px, 0)`;
+        document.addEventListener("keydown", e => {
+          if (e.key === "Escape" && focusOverlay.classList.contains("open")) exitFocus();
+          const activeRename = document.activeElement?.closest?.("[data-widget-rename-input]");
+          if (activeRename) {
+            const idx = Number(activeRename.dataset.widgetRenameInput);
+            if (e.key === "Enter") {
+              e.preventDefault();
+              document.querySelector(`[data-save-widget="${idx}"]`)?.click();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              state.editingHabitWidgetIdx = null;
+              renderAll();
+            }
           }
-          requestAnimationFrame(tick);
-        }
-        requestAnimationFrame(tick);
+        });
       })();
 
       renderAll();
