@@ -319,21 +319,48 @@
       animation: spinReverse 19s linear infinite;
     }
     .studymeter-center {
-      position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
-      pointer-events: none;
+      position: absolute; inset: 0; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+      pointer-events: none; padding: 0 24px;
     }
-    .studymeter-label { font-size: 11px; font-weight: 800; letter-spacing: 0.22em; color: var(--accent-2); }
+    .studymeter-label { font-size: 10px; font-weight: 800; letter-spacing: 0.2em; color: var(--accent-2); }
     .studymeter-time {
-      font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+      font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05;
       text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
     }
-    .studymeter-ms { font-size: 19px; color: var(--accent-2); }
+    .studymeter-ms { font-size: 16px; color: var(--accent-2); }
     .studymeter-status {
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 800;
       letter-spacing: 0.14em; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
       color: var(--cyan); background: color-mix(in srgb, var(--accent) 14%, transparent);
     }
-    .studymeter-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .studymeter-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 3; }
+
+    /* 90-Day Lock-In Heatmap */
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .heatmap-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .heatmap-cell.l1 { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+    .heatmap-cell.l2 { background: color-mix(in srgb, var(--accent) 52%, transparent); }
+    .heatmap-cell.l3 { background: color-mix(in srgb, var(--accent-2) 72%, transparent); }
+    .heatmap-cell.l4 { background: var(--accent-2); }
+
+    /* XP Burst Toast */
+    .xp-burst {
+      position: fixed; left: 50%; top: 22%; transform: translate(-50%, 10px); z-index: 200;
+      padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 800;
+      background: var(--glass-bg-strong); border: 1px solid var(--accent-2); color: var(--accent-2);
+      opacity: 0; pointer-events: none; transition: all 0.35s ease;
+    }
+    .xp-burst.show { opacity: 1; transform: translate(-50%, -22px); }
 
     @keyframes spinSlow { to { transform: rotate(360deg); } }
     @keyframes spinReverse { to { transform: rotate(-360deg); } }
@@ -456,47 +483,13 @@
             </div>
           </div>
         </div>
-      </section>
-
-      <!-- HABITS -->
-      <section class="view" id="view-habits">
-        <div class="habits-add-bar glass">
-          <input type="text" id="habitName" placeholder="Add a custom daily habit..." style="flex:1;min-width:220px;" />
-          <select id="habitPillar">
-            <option value="Discipline">Discipline</option>
-            <option value="Study">Study</option>
-            <option value="Fitness">Fitness</option>
-            <option value="Glow-Up">Glow-Up</option>
-          </select>
-          <button class="btn primary" id="habitAdd">+ Add Habit</button>
-        </div>
-        <div class="habits-grid-2x2" id="habitsGroupedGrid"></div>
-      </section>
-
-      <!-- GLOW-UP -->
-      <section class="view" id="view-glowup">
-        <div class="card glass">
-          <div class="workout-header-bar">
-            <div class="section-title" style="margin:0;">Weekly Workout Split</div>
-            <div class="day-pills" id="workoutDayPills"></div>
-          </div>
-          <div id="workoutDetail"></div>
-        </div>
-
-        <div class="grid-3">
-          <div class="routine-card glass"><div class="routine-title">AM Routine</div><div id="amRoutineList"></div></div>
-          <div class="routine-card glass"><div class="routine-title">PM Routine</div><div id="pmRoutineList"></div></div>
-          <div class="routine-card glass"><div class="routine-title">Weekly Reset</div><div id="weeklyResetList"></div></div>
-        </div>
 
         <div class="card glass">
-          <div class="section-head"><div class="section-title">Body Progress Log</div></div>
-          <div class="body-log-row">
-            <input type="text" id="bodyWeight" placeholder="Metric (e.g. 67.5 kg)" style="width:200px;" />
-            <input type="text" id="bodyNote" placeholder="Note (skin, posture, energy)" style="flex:1;min-width:220px;" />
-            <button class="btn emerald" id="bodyAdd">+ Log</button>
+          <div class="section-head">
+            <div class="section-title">90-Day Lock-In Heatmap</div>
+            <span class="meta" id="heatmapSummary">Last 90 days</span>
           </div>
-          <div id="bodyLogList"></div>
+          <div class="heatmap-grid" id="lockInHeatmap"></div>
         </div>
       </section>
 
@@ -525,7 +518,7 @@
                   <circle id="meterArc" cx="118" cy="118" r="96" fill="none" stroke="var(--cyan)" stroke-width="10"
                     stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="603.19" transform="rotate(-90 118 118)" />
                 </svg>
-                <div class="studymeter-center" style="position:absolute;inset:0;justify-content:center;">
+                <div class="studymeter-center">
                   <div class="studymeter-label">STUDYMETER</div>
                   <div class="studymeter-time" id="liveTimer">00:00<span class="studymeter-ms">.00</span></div>
                   <div class="studymeter-status" id="meterStatusPill">IDLE</div>
@@ -582,7 +575,7 @@
       <!-- MULTIPLAYER -->
       <section class="view" id="view-multiplayer">
         <div class="grid-3">
-          <div class="cd-box"><div class="cd-label">Your Level</div><div class="cd-days" id="mpMyLevel">Level 1</div></div>
+          <div class="cd-box"><div class="cd-label">Your Level &amp; Rank</div><div class="cd-days" id="mpMyLevel">Level 1 · Initiate</div></div>
           <div class="cd-box emerald"><div class="cd-label">Total XP</div><div class="cd-days" id="mpMyXp">0 XP</div></div>
           <div class="cd-box amber"><div class="cd-label">Your Rank</div><div class="cd-days" id="mpMyRank">#1</div></div>
         </div>
@@ -597,7 +590,13 @@
         </div>
 
         <div class="card glass">
-          <div class="section-head"><div class="section-title">Leaderboard</div><span class="badge" id="mpPlayersCount">1 player</span></div>
+          <div class="section-head">
+            <div class="section-title">Leaderboard</div>
+            <div class="pill-switch" id="lbModeSwitch">
+              <button data-lb-mode="all" class="active">All-Time</button>
+              <button data-lb-mode="weekly">Weekly Duel</button>
+            </div>
+          </div>
           <div id="mpLeaderboard"></div>
         </div>
       </section>
@@ -661,7 +660,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
-
+  <div class="xp-burst" id="xpBurst">+10 XP</div>
   <div id="nameModal" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,0.78);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;">
     <div class="card glass" style="max-width:420px;width:100%;margin:0;padding:24px;">
       <div class="section-title" style="font-size:18px;margin-bottom:6px;">Welcome to 2027 Lock-In OS</div>
@@ -720,34 +719,42 @@
         return {
           theme: "dark",
           accentTheme: "cyan",
+          lbMode: "all",
+          bonusXp: 0,
+          weeklyBonusXp: 0,
           phase: 1,
-          phases: [
-            { id: 1, name: "Phase 1: Studies", subjects: [...PHASE_1_SUBJECTS] },
-            { id: 2, name: "Phase 2: ACCA & Skills", subjects: [...PHASE_2_SUBJECTS] }
-          ],
-          activeDate: todayKey(),
-          selectedWorkoutDay: "Mon",
-          onboarded: false,
-          profile: { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" },
-          schemes: [],
-          top3: [],
-          habits: [
-            { id: "h1", name: "Wake up on time", pillar: "Discipline", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
-            { id: "h2", name: "Zero doomscroll before noon", pillar: "Discipline", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
-            { id: "h3", name: "Deep work block", pillar: "Study", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
-            { id: "h4", name: "Daily workout split", pillar: "Fitness", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] },
-            { id: "h5", name: "AM skincare + SPF", pillar: "Glow-Up", streak: 0, doneToday: false, history: [0,0,0,0,0,0,0] }
-          ],
-          workoutDone: { Mon: false, Tue: false, Wed: false, Thu: false, Fri: false, Sat: false, Sun: false },
-          workoutSplit: JSON.parse(JSON.stringify(WORKOUT_SPLIT)),
-          editingWorkoutDay: null,
-          editingSubjects: false,
           glowRoutines: JSON.parse(JSON.stringify(DEFAULT_GLOW_ROUTINES)),
           bodyLogs: [],
           activeSession: null,
-          studySessions: [],
-          mpFriends: []
+          studySessions: []
         };
+      }
+
+      function getRankTitle(level) {
+        const titles = ["Initiate", "Focused", "Disciplined", "Architect", "Locked In", "Ascendant"];
+        return titles[Math.min(titles.length - 1, Math.max(0, level - 1))];
+      }
+
+      function triggerXpBurst(amount, leveledUp = false) {
+        const el = document.getElementById("xpBurst");
+        if (!el) return;
+        el.textContent = leveledUp ? `LEVEL UP! +${amount} XP` : `+${amount} XP`;
+        el.classList.add("show");
+        clearTimeout(triggerXpBurst._t);
+        triggerXpBurst._t = setTimeout(() => el.classList.remove("show"), 1300);
+      }
+
+      function getMyTotalXp() {
+        const studyXp = Math.floor((state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000)) / 1000);
+        return Math.floor(studyXp / 60) + Math.max(0, Number(state.bonusXp) || 0);
+      }
+
+      function awardXp(amount) {
+        const prevLevel = getLevelInfo(getMyTotalXp()).level;
+        state.bonusXp = (Number(state.bonusXp) || 0) + amount;
+        state.weeklyBonusXp = (Number(state.weeklyBonusXp) || 0) + amount;
+        const nextLevel = getLevelInfo(getMyTotalXp()).level;
+        triggerXpBurst(amount, nextLevel > prevLevel);
       }
 
       let state = loadState();
@@ -780,6 +787,30 @@
 
       function getCurrentPhase() {
         return state.phases.find(p => String(p.id) === String(state.phase)) || state.phases[0];
+      }
+
+      // Compute total logged seconds for a subject (supports legacy string entries + subjectId mapping)
+      function getSubjectSeconds(phaseId, subEntry) {
+        const isObj = typeof subEntry === "object" && subEntry !== null;
+        const subId = isObj ? subEntry.id : null;
+        const subName = isObj ? subEntry.name : String(subEntry || "");
+        return state.studySessions
+          .filter(s => {
+            if (subId && s.subjectId) return s.subjectId === subId;
+            return s.subject === subName && (!s.phaseId || String(s.phaseId) === String(phaseId));
+          })
+          .reduce((a, b) => a + (b.durationSec || 0), 0);
+      }
+
+      function normalizePhaseSubjects(phase) {
+        if (!Array.isArray(phase.subjects)) phase.subjects = [];
+        phase.subjects = phase.subjects.map((item, idx) => {
+          if (typeof item === "string") {
+            return { id: `sub_${phase.id}_${idx}_${item.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, name: item };
+          }
+          return { id: item.id || `sub_${phase.id}_${idx}`, name: String(item.name || "").trim() };
+        }).filter(x => x.name);
+        return phase.subjects;
       }
 
       function getElapsedMs() {
@@ -884,23 +915,32 @@
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
           <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button class="habit-del-btn" data-del-top3="${i}">×</button></div>
         `).join("") : `<div class="empty-box">No priorities set yet.</div>`;
+        renderHeatmap();
+        const myXp = getMyTotalXp();
+        const lv = getLevelInfo(myXp);
+        const rankTitle = getRankTitle(lv.level);
+        const wk = weekKey(tKey);
+        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
+        const mode = state.lbMode === "weekly" ? "weekly" : "all";
+        const shownXp = mode === "weekly" ? myWeeklyXp : myXp;
 
-        const pillars = ["Discipline", "Study", "Fitness", "Glow-Up"];
-        document.getElementById("habitsGroupedGrid").innerHTML = pillars.map(pillar => {
-          const items = state.habits.filter(h => h.pillar === pillar);
-          return `<div class="habit-group-card glass"><div class="habit-group-title">${pillar}</div>${
-            items.length ? items.map(h => `
-              <div class="habit-row">
-                <div class="list-left"><input type="checkbox" ${h.doneToday ? "checked" : ""} data-habit="${h.id}" /><span class="list-title ${h.doneToday ? "done" : ""}">${esc(h.name)}</span></div>
-                <div class="habit-row-right"><span class="habit-streak">${h.streak || 0}d</span><button class="habit-del-btn" data-del-habit="${h.id}">×</button></div>
-              </div>
-            `).join("") : `<div class="empty-box">No ${pillar} habits.</div>`
-          }</div>`;
-        }).join("");
+        document.querySelectorAll("#lbModeSwitch button").forEach(btn => btn.classList.toggle("active", btn.dataset.lbMode === mode));
+        document.getElementById("mpMyLevel").textContent = `Level ${lv.level} · ${rankTitle}`;
+        document.getElementById("mpMyXp").textContent = `${shownXp} XP`;
+        document.getElementById("mpMyRank").textContent = "#1";
+        document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} (${rankTitle}) Progress`;
+        document.getElementById("mpProgressText").textContent = `${lv.currentXp} / ${lv.neededXp} XP`;
+        document.getElementById("mpProgressBar").style.width = `${lv.pct}%`;
+        document.getElementById("mpLeaderboard").innerHTML = `<div class="list-item"><strong>🥇 ${esc(state.profile.name)} (You) · ${rankTitle}</strong><span class="badge">${shownXp} XP</span></div>`;
 
-        const day = state.selectedWorkoutDay || "Mon";
-        document.getElementById("workoutDayPills").innerHTML = state.workoutSplit.map(w =>
-          `<button class="day-pill ${w.day === day ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>`
+        document.getElementById("schemesCountBadge").textContent = `${state.schemes.length} schemes`;
+        document.getElementById("schemesList").innerHTML = state.schemes.length ? state.schemes.map(s =>
+          `<div class="list-item"><div><div class="list-title">${esc(s.name)}</div><div class="meta">${esc(s.date)}</div></div><button class="habit-del-btn" data-del-scheme="${esc(s.id)}">×</button></div>`
+        ).join("") : `<div class="empty-box">No custom schemes yet.</div>`;
+
+        document.getElementById("phasesCountBadge").textContent = `${state.phases.length} phases`;
+        document.getElementById("phasesList").innerHTML = state.phases.map(p =>
+          `<div class="list-item"><span class="list-title">${esc(p.name)}</span><span class="badge">${(p.subjects || []).length} subjects</span></div>`
         ).join("");
         const cw = state.workoutSplit.find(w => w.day === day) || state.workoutSplit[0];
         const wDone = Boolean(state.workoutDone[cw.day]);
@@ -924,12 +964,25 @@
 
         const sel = document.getElementById("sessionSubject");
         const prev = sel.value;
-        sel.innerHTML = curPhase.subjects.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-        if (curPhase.subjects.includes(prev)) sel.value = prev;
+        const phaseSubjects = normalizePhaseSubjects(curPhase);
+        sel.innerHTML = phaseSubjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+        if (phaseSubjects.some(s => s.id === prev)) sel.value = prev;
 
-        document.getElementById("subjectsGrid").innerHTML = curPhase.subjects.map(sub => {
-          const sec = state.studySessions.filter(s => s.subject === sub).reduce((a, b) => a + (b.durationSec || 0), 0);
-          return `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>${esc(sub)}</strong><span class="meta">${(sec / 3600).toFixed(1)}h</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, Math.round((sec / (20 * 3600)) * 100))}%"></div></div></div>`;
+        const editBtn = document.getElementById("editSubjectsBtn");
+        if (editBtn) editBtn.textContent = state.editingSubjects ? "Cancel" : "Edit";
+
+        document.getElementById("subjectsGrid").innerHTML = state.editingSubjects ? `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="meta">Rename in place to keep logged hours; add a new line to start at 0h:</div>
+            <textarea id="editSubjectsTextarea" class="workout-edit-textarea" style="margin-top:0;min-height:132px;">${esc(phaseSubjects.map(s => s.name).join("\n"))}</textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="btn" id="cancelSubjectsBtn">Cancel</button>
+              <button class="btn emerald" id="saveSubjectsBtn">Save List</button>
+            </div>
+          </div>
+        ` : phaseSubjects.map(sub => {
+          const sec = getSubjectSeconds(curPhase.id, sub);
+          return `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;"><strong>${esc(sub.name)}</strong><span class="meta">${(sec / 3600).toFixed(1)}h</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, Math.round((sec / (20 * 3600)) * 100))}%"></div></div></div>`;
         }).join("");
 
         const todaySess = state.studySessions.filter(s => s.date === tKey);
@@ -1046,9 +1099,14 @@
       document.getElementById("themeBtn").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; saveState(); renderAll(); });
 
       document.getElementById("startSessionBtn").addEventListener("click", () => {
-        const subject = document.getElementById("sessionSubject").value;
+        const curPhase = getCurrentPhase();
+        const phaseSubjects = normalizePhaseSubjects(curPhase);
+        const selectedId = document.getElementById("sessionSubject").value;
+        const foundSub = phaseSubjects.find(s => s.id === selectedId) || phaseSubjects[0];
+        const subject = foundSub ? foundSub.name : "General Study";
+        const subjectId = foundSub ? foundSub.id : null;
         if (!state.activeSession) {
-          state.activeSession = { subject, startTs: Date.now(), accumulatedMs: 0, paused: false, dateKey: todayKey() };
+          state.activeSession = { subject, subjectId, phaseId: curPhase.id, startTs: Date.now(), accumulatedMs: 0, paused: false, dateKey: todayKey() };
         } else if (state.activeSession.paused) {
           state.activeSession.startTs = Date.now();
           state.activeSession.paused = false;
@@ -1070,7 +1128,7 @@
         const s = state.activeSession;
         if (!s) return;
         const dur = Math.max(1, Math.floor(getElapsedMs() / 1000));
-        state.studySessions.unshift({ id: "s_" + Date.now(), date: s.dateKey, subject: s.subject, durationSec: dur });
+        state.studySessions.unshift({ id: "s_" + Date.now(), date: s.dateKey, subject: s.subject, subjectId: s.subjectId || null, phaseId: s.phaseId || state.phase, durationSec: dur });
         state.activeSession = null;
         saveState();
         renderAll();
@@ -1117,10 +1175,17 @@
 
       document.addEventListener("change", e => {
         const t = e.target;
-        if (t.dataset.top3 !== undefined) state.top3[Number(t.dataset.top3)].done = t.checked;
-        else if (t.dataset.habit) {
+        if (t.dataset.top3 !== undefined) {
+          const item = state.top3[Number(t.dataset.top3)];
+          item.done = t.checked;
+          if (t.checked) awardXp(15);
+        } else if (t.dataset.habit) {
           const h = state.habits.find(x => x.id === t.dataset.habit);
-          if (h) { h.doneToday = t.checked; h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1)); }
+          if (h) {
+            h.doneToday = t.checked;
+            h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1));
+            if (t.checked) awardXp(10);
+          }
         } else if (t.dataset.routine) {
           const item = (state.glowRoutines[t.dataset.routine] || []).find(x => x.id === t.dataset.routineId);
           if (item) item.done = t.checked;
@@ -1132,34 +1197,62 @@
       document.addEventListener("click", e => {
         const b = e.target.closest("button");
         if (!b) return;
+        if (b.id === "editSubjectsBtn") {
+          state.editingSubjects = !state.editingSubjects;
+          renderAll();
+          return;
+        }
+        if (b.id === "cancelSubjectsBtn") {
+          state.editingSubjects = false;
+          renderAll();
+          return;
+        }
+        if (b.id === "saveSubjectsBtn") {
+          const ta = document.getElementById("editSubjectsTextarea");
+          const lines = ta ? ta.value.split("\n").map(s => s.trim()).filter(Boolean) : [];
+          if (!lines.length) {
+            showToast("Add at least one subject");
+            return;
+          }
+          const curPhase = getCurrentPhase();
+          const oldSubs = normalizePhaseSubjects(curPhase);
+          const usedIds = new Set();
+          const nextSubs = lines.map((name, idx) => {
+            // 1. Exact name match (reordering / unchanged)
+            let match = oldSubs.find(o => !usedIds.has(o.id) && o.name === name);
+            // 2. Positional match when editing an existing subject in place
+            if (!match && idx < oldSubs.length && !usedIds.has(oldSubs[idx].id)) {
+              match = oldSubs[idx];
+            }
+            if (match) {
+              usedIds.add(match.id);
+              // Backfill subjectId onto existing sessions for this subject so timing stays linked
+              state.studySessions.forEach(sess => {
+                if (!sess.subjectId && sess.subject === match.name && (!sess.phaseId || String(sess.phaseId) === String(curPhase.id))) {
+                  sess.subjectId = match.id;
+                }
+                if (sess.subjectId === match.id) {
+                  sess.subject = name;
+                }
+              });
+              if (state.activeSession && state.activeSession.subjectId === match.id) {
+                state.activeSession.subject = name;
+              }
+              return { id: match.id, name };
+            }
+            // Newly added subject starts fresh at 0h
+            return { id: `sub_${curPhase.id}_${Date.now()}_${idx}`, name };
+          });
+          curPhase.subjects = nextSubs;
+          state.editingSubjects = false;
+          saveState();
+          renderAll();
+          showToast("Focus cards updated (timing preserved)");
+          return;
+        }
         if (b.dataset.phase) state.phase = b.dataset.phase;
+        else if (b.dataset.lbMode) state.lbMode = b.dataset.lbMode;
         else if (b.dataset.workoutDay) state.selectedWorkoutDay = b.dataset.workoutDay;
         else if (b.dataset.toggleWorkout) state.workoutDone[b.dataset.toggleWorkout] = !state.workoutDone[b.dataset.toggleWorkout];
         else if (b.dataset.delTop3 !== undefined) state.top3.splice(Number(b.dataset.delTop3), 1);
-        else if (b.dataset.delHabit) state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
-        else if (b.dataset.delBody !== undefined) state.bodyLogs.splice(Number(b.dataset.delBody), 1);
-        else return;
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById("joinNameBtn").addEventListener("click", () => {
-        const name = document.getElementById("joinNameInput").value.trim();
-        if (!name) return;
-        state.profile.name = name;
-        state.onboarded = true;
-        document.getElementById("nameModal").style.display = "none";
-        saveState();
-        renderAll();
-      });
-
-      setInterval(() => {
-        if (state.activeSession && !state.activeSession.paused) updateTimerUI();
-      }, 100);
-
-      renderAll();
-      if (!state.onboarded) document.getElementById("nameModal").style.display = "flex";
-    })();
-  </script>
-</body>
-</html>
+        else if (b.dataset.delHabit) state.habits = state.habits.filter(x =>
