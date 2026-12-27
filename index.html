@@ -452,6 +452,30 @@
       border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.05); color: var(--text-secondary);
     }
 
+    .presence-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: lowercase;
+    }
+    .presence-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .presence-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+    .presence-dot.offline {
+      background: #64748b;
+    }
+
     .toast {
       position: fixed; right: 22px; bottom: 22px; z-index: 160; padding: 12px 16px; border-radius: var(--radius-sm);
       background: var(--glass-bg-strong); border: 1px solid var(--accent-2); color: var(--text-primary);
@@ -675,7 +699,7 @@
       <!-- MULTIPLAYER -->
       <section class="view" id="view-multiplayer">
         <div class="grid-3">
-          <div class="cd-box"><div class="cd-label">Your Level &amp; Rank</div><div class="cd-days" id="mpMyLevel">Level 1 · Initiate</div></div>
+          <div class="cd-box"><div class="cd-label">Your Level</div><div class="cd-days" id="mpMyLevel">Level 1</div></div>
           <div class="cd-box emerald"><div class="cd-label">Total XP</div><div class="cd-days" id="mpMyXp">0 XP</div></div>
           <div class="cd-box amber"><div class="cd-label">Your Rank</div><div class="cd-days" id="mpMyRank">#1</div></div>
         </div>
@@ -1089,20 +1113,31 @@
         renderHeatmap();
         const myXp = getMyTotalXp();
         const lv = getLevelInfo(myXp);
-        const rankTitle = getRankTitle(lv.level);
         const wk = weekKey(tKey);
         const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
         const mode = state.lbMode === "weekly" ? "weekly" : "all";
         const shownXp = mode === "weekly" ? myWeeklyXp : myXp;
 
         document.querySelectorAll("#lbModeSwitch button").forEach(btn => btn.classList.toggle("active", btn.dataset.lbMode === mode));
-        document.getElementById("mpMyLevel").textContent = `Level ${lv.level} · ${rankTitle}`;
+        document.getElementById("mpMyLevel").textContent = `Level ${lv.level}`;
         document.getElementById("mpMyXp").textContent = `${shownXp} XP`;
         document.getElementById("mpMyRank").textContent = "#1";
-        document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} (${rankTitle}) Progress`;
+        document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} Progress`;
         document.getElementById("mpProgressText").textContent = `${lv.currentXp} / ${lv.neededXp} XP`;
         document.getElementById("mpProgressBar").style.width = `${lv.pct}%`;
-        document.getElementById("mpLeaderboard").innerHTML = `<div class="list-item"><strong>🥇 ${esc(state.profile.name)} (You) · ${rankTitle}</strong><span class="badge">${shownXp} XP</span></div>`;
+        const isOnline = navigator.onLine !== false;
+        const lastSeenText = isOnline ? "online" : `last seen ${tKey}`;
+        document.getElementById("mpLeaderboard").innerHTML = `
+          <div class="list-item">
+            <div class="list-left" style="flex-wrap:wrap;gap:6px;">
+              <strong>🥇 ${esc(state.profile.name)} (You)</strong>
+              <span class="presence-wrap">
+                <span class="presence-dot ${isOnline ? "online" : "offline"}"></span>
+                <span>${esc(lastSeenText)}</span>
+              </span>
+            </div>
+            <span class="badge">${shownXp} XP</span>
+          </div>`;
 
         document.getElementById("schemesCountBadge").textContent = `${state.schemes.length} schemes`;
         document.getElementById("schemesList").innerHTML = state.schemes.length ? state.schemes.map(s =>
