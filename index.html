@@ -593,6 +593,7 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="badge" id="mpSyncStatus">Public Board</span>
               <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
+              <button type="button" class="btn danger" id="mpClearOthersBtn" style="padding:5px 10px;font-size:11.5px;">Clear Others</button>
             </div>
           </div>
           <div id="mpLeaderboard"></div>
@@ -1045,7 +1046,10 @@
               </div>
               <div class="meta" style="margin-top:3px;">Today: ${fmtHM(p.todaySec || 0)} · Habits: ${p.habitsDone || 0}/${p.habitsTotal || 5} · Streak: ${p.streak || 0}d</div>
             </div>
-            <span class="badge">${p.xp} XP</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="badge">${p.xp} XP</span>
+              ${p.isMe ? "" : `<button type="button" class="habit-del-btn" data-remove-player="${esc(p.id)}" title="Remove player">×</button>`}
+            </div>
           </div>`).join("");
 
         const syncBadge = document.getElementById("mpSyncStatus");
@@ -1360,6 +1364,13 @@
 
       document.getElementById("mpSyncBtn")?.addEventListener("click", () => syncMultiplayerBoard(false));
 
+      document.getElementById("mpClearOthersBtn")?.addEventListener("click", () => {
+        state.remotePlayers = [];
+        saveState();
+        renderAll();
+        showToast("Removed other players");
+      });
+
       document.getElementById("cfgSave").addEventListener("click", () => {
         state.profile.name = document.getElementById("cfgName").value.trim() || "Champ";
         state.profile.dailyStudyGoalHrs = Math.max(0.5, Number(document.getElementById("cfgStudyGoal").value) || 4);
@@ -1483,6 +1494,11 @@
         else if (b.dataset.delHabit) state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
         else if (b.dataset.delScheme) state.schemes = state.schemes.filter(x => x.id !== b.dataset.delScheme);
         else if (b.dataset.delBody !== undefined) state.bodyLogs.splice(Number(b.dataset.delBody), 1);
+        else if (b.dataset.removePlayer) {
+          const targetId = b.dataset.removePlayer;
+          state.remotePlayers = (state.remotePlayers || []).filter(p => String(p.playerId || p.id || "") !== targetId);
+          showToast("Player removed");
+        }
         else return;
         saveState();
         renderAll();
