@@ -517,7 +517,7 @@
                 <div class="studymeter-ring-mid"></div>
                 <div class="studymeter-center">
                   <div class="studymeter-label">STUDYMETER</div>
-                  <div class="studymeter-time" id="liveTimer">00:00<span class="studymeter-ms">.00</span></div>
+                  <div class="studymeter-time" id="liveTimer">00:00:00<span class="studymeter-ms">.00</span></div>
                   <div class="studymeter-status" id="dialStatus">IDLE</div>
                 </div>
               </div>
@@ -593,7 +593,6 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="badge" id="mpSyncStatus">Public Board</span>
               <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
-              <button type="button" class="btn danger" id="mpClearOthersBtn" style="padding:5px 10px;font-size:11.5px;">Clear Others</button>
             </div>
           </div>
           <div id="mpLeaderboard"></div>
@@ -654,7 +653,7 @@
   <!-- Floating Mini-Timer Pill -->
   <div class="mini-timer-pill" id="miniTimerPill">
     <span class="studymeter-status" id="miniStatus">COUNTING</span>
-    <strong id="miniTime" style="font-variant-numeric:tabular-nums;">00:00</strong>
+    <strong id="miniTime" style="font-variant-numeric:tabular-nums;">00:00:00</strong>
     <button type="button" class="btn warn" id="miniPauseBtn" style="padding:4px 10px;font-size:11px;border-radius:999px;">Pause</button>
   </div>
 
@@ -874,11 +873,12 @@
         const ms = getElapsedMs();
         const totalSec = Math.floor(ms / 1000);
         const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, "0");
+        const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
         const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
         const ss = String(totalSec % 60).padStart(2, "0");
 
         const liveTimerEl = document.getElementById("liveTimer");
-        if (liveTimerEl) liveTimerEl.innerHTML = `${mm}:${ss}<span class="studymeter-ms">.${cs}</span>`;
+        if (liveTimerEl) liveTimerEl.innerHTML = `${hh}:${mm}:${ss}<span class="studymeter-ms">.${cs}</span>`;
 
         const startBtn = document.getElementById("startSessionBtn");
         const pauseBtn = document.getElementById("pauseSessionBtn");
@@ -906,7 +906,7 @@
         const studiesActive = document.getElementById("view-studies")?.classList.contains("active");
         if (pill) {
           pill.classList.toggle("show", running && !studiesActive);
-          if (miniTime) miniTime.textContent = `${mm}:${ss}`;
+          if (miniTime) miniTime.textContent = `${hh}:${mm}:${ss}`;
           if (miniStatus) miniStatus.textContent = statusLabel;
           if (miniPause) miniPause.textContent = paused ? "Resume" : "Pause";
         }
@@ -1062,6 +1062,124 @@
             : "";
         }
 
+        // Restore Discipline & Habits widgets (up to 6) + Edit mode (rename, save, cancel, remove)
+        const pillars = Array.isArray(state.habitWidgets) && state.habitWidgets.length
+          ? state.habitWidgets.slice(0, 6)
+          : ["Discipline", "Study", "Fitness", "Glow-Up"];
+        state.habitWidgets = pillars;
+
+        const pillarSelect = document.getElementById("habitPillar");
+        if (pillarSelect) {
+          const prevPillar = pillarSelect.value;
+          pillarSelect.innerHTML = pillars.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+          if (pillars.includes(prevPillar)) pillarSelect.value = prevPillar;
+        }
+
+        const widgetCountBadge = document.getElementById("habitWidgetCount");
+        if (widgetCountBadge) widgetCountBadge.textContent = `${pillars.length} / 6 widgets`;
+
+        const widgetAddBtn = document.getElementById("habitWidgetAdd");
+        if (widgetAddBtn) widgetAddBtn.disabled = pillars.length >= 6;
+
+        const habitsGrid = document.getElementById("habitsGroupedGrid");
+        if (habitsGrid) {
+          habitsGrid.innerHTML = pillars.map((pillar, idx) => {
+            const items = state.habits.filter(h => (h.pillar || pillars[0]) === pillar);
+            const isEditing = state.editingHabitWidgetIdx === idx;
+            return `
+              <div class="habit-group-card glass">
+                <div class="section-head" style="margin-bottom:12px;">
+                  <div class="habit-group-title" style="margin-bottom:0;">${esc(pillar)}</div>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" data-edit-widget="${idx}">${isEditing ? "Done" : "Edit"}</button>
+                  </div>
+                </div>
+                ${isEditing ? `
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;">
+                    <input type="text" maxlength="28" value="${esc(pillar)}" data-widget-rename-input="${idx}" style="flex:1;min-width:150px;" />
+                    <button type="button" class="btn emerald" style="padding:6px 10px;font-size:11.5px;" data-save-widget="${idx}">Save</button>
+                    <button type="button" class="btn" style="padding:6px 10px;font-size:11.5px;" data-cancel-widget="${idx}">Cancel</button>
+                    ${pillars.length > 1 ? `<button type="button" class="btn danger" style="padding:6px 10px;font-size:11.5px;" data-del-widget="${idx}">Remove</button>` : ""}
+                  </div>
+                ` : ""}
+                ${items.length ? items.map(h => {
+                  const hist = Array.isArray(h.history) ? h.history : [0,0,0,0,0,0,0];
+                  return `
+                    <div class="habit-row">
+                      <div class="list-left">
+                        <input type="checkbox" ${h.doneToday ? "checked" : ""} data-habit="${esc(h.id)}" />
+                        <span class="list-title ${h.doneToday ? "done" : ""}">${esc(h.name)}</span>
+                      </div>
+                      <div class="habit-row-right">
+                        <div class="dots-7">${hist.map(v => `<span class="dot-7 ${v ? "on" : ""}"></span>`).join("")}</div>
+                        <span class="habit-streak">${h.streak || 0}d</span>
+                        <button type="button" class="habit-del-btn" data-del-habit="${esc(h.id)}" title="Remove habit">×</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("") : `<div class="empty-box">No habits in ${esc(pillar)} yet.</div>`}
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Restore Exercise & Glow-Up workout split + Edit mode + routines
+        const split = Array.isArray(state.workoutSplit) && state.workoutSplit.length ? state.workoutSplit : WORKOUT_SPLIT;
+        const selectedDay = split.some(w => w.day === state.selectedWorkoutDay) ? state.selectedWorkoutDay : split[0].day;
+        state.selectedWorkoutDay = selectedDay;
+
+        const dayPills = document.getElementById("workoutDayPills");
+        if (dayPills) {
+          dayPills.innerHTML = split.map(w => `
+            <button type="button" class="day-pill ${w.day === selectedDay ? "active" : ""}" data-workout-day="${esc(w.day)}">${esc(w.day)}</button>
+          `).join("");
+        }
+
+        const currentWorkout = split.find(w => w.day === selectedDay) || split[0];
+        const isDone = Boolean(state.workoutDone && state.workoutDone[selectedDay]);
+        const workoutDetail = document.getElementById("workoutDetail");
+        if (workoutDetail && currentWorkout) {
+          workoutDetail.innerHTML = `
+            <div class="workout-detail-box">
+              <div style="flex:1;min-width:0;">
+                <div class="workout-detail-title ${isDone ? "done" : ""}">${esc(currentWorkout.day)} — ${esc(currentWorkout.focus)}</div>
+                ${state.editingGlowSection ? `
+                  <input type="text" id="glowFocusInput" value="${esc(currentWorkout.focus)}" placeholder="Focus (e.g. Push)" style="width:100%;max-width:280px;" />
+                  <textarea id="glowExercisesTextarea" class="workout-edit-textarea" placeholder="One exercise per line">${esc((currentWorkout.exercises || []).join("\n"))}</textarea>
+                  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn emerald" id="saveGlowDayBtn">Save Day</button>
+                    ${split.length > 1 ? `<button type="button" class="btn danger" id="removeGlowDayBtn">Remove Day</button>` : ""}
+                  </div>
+                ` : `
+                  <ul class="workout-exercises">
+                    ${(currentWorkout.exercises || []).map(ex => `<li>${esc(ex)}</li>`).join("")}
+                  </ul>
+                `}
+              </div>
+              <div class="workout-edit-actions">
+                <button type="button" class="btn" id="toggleGlowEditBtn">${state.editingGlowSection ? "Done" : "Edit"}</button>
+                <button type="button" class="btn ${isDone ? "emerald" : "primary"}" data-toggle-workout="${esc(selectedDay)}">${isDone ? "Completed" : "Mark Complete"}</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const renderRoutine = (key, targetId) => {
+          const el = document.getElementById(targetId);
+          if (!el) return;
+          const list = Array.isArray(state.glowRoutines?.[key]) ? state.glowRoutines[key] : [];
+          el.innerHTML = list.length ? list.map(item => `
+            <div class="routine-item">
+              <input type="checkbox" ${item.done ? "checked" : ""} data-routine="${key}" data-routine-id="${esc(item.id)}" />
+              <span class="list-title ${item.done ? "done" : ""}" style="flex:1;">${esc(item.text)}</span>
+              ${state.editingGlowSection ? `<button type="button" class="habit-del-btn" data-del-routine="${key}" data-routine-id="${esc(item.id)}" title="Remove">×</button>` : ""}
+            </div>
+          `).join("") : `<div class="empty-box">No items.</div>`;
+        };
+        renderRoutine("am", "amRoutineList");
+        renderRoutine("pm", "pmRoutineList");
+        renderRoutine("weekly", "weeklyResetList");
+
         document.getElementById("bodyLogList").innerHTML = state.bodyLogs.length ? state.bodyLogs.map((b, i) => `
           <div class="list-item" style="margin-top:8px;"><div><div class="list-title">${esc(b.weight || "Entry")}</div><div class="meta">${esc(b.date)} ${esc(b.note || "")}</div></div><button type="button" class="habit-del-btn" data-del-body="${i}">×</button></div>
         `).join("") : "";
@@ -1095,15 +1213,15 @@
           <div class="list-item"><div><div class="list-title">${esc(s.subject)}</div><div class="meta">${s.date}</div></div><span class="badge">${fmtHM(s.durationSec)}</span></div>
         `).join("") : `<div class="empty-box">No completed sessions today.</div>`;
 
-        const byDay = {}, byWeek = {}, byMonth = {};
-        state.studySessions.forEach(s => {
-          byDay[s.date] = (byDay[s.date] || 0) + (s.durationSec || 0);
-          byWeek[weekKey(s.date)] = (byWeek[weekKey(s.date)] || 0) + (s.durationSec || 0);
-          byMonth[monthKey(s.date)] = (byMonth[monthKey(s.date)] || 0) + (s.durationSec || 0);
-        });
-        document.getElementById("historyDaily").innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="list-item"><span>${d}</span><span class="badge">${(byDay[d]/3600).toFixed(2)}h</span></div>`).join("") || `<div class="empty-box">No daily history yet.</div>`;
-        document.getElementById("historyWeekly").innerHTML = Object.keys(byWeek).sort().reverse().map(w => `<div class="list-item"><span>${w}</span><span class="badge">${(byWeek[w]/3600).toFixed(2)}h</span></div>`).join("") || `<div class="empty-box">No weekly history yet.</div>`;
-        document.getElementById("historyMonthly").innerHTML = Object.keys(byMonth).sort().reverse().map(m => `<div class="list-item"><span>${m}</span><span class="badge">${((byMonth[m]/3600)/daysInMonth(m)).toFixed(2)}h/d</span></div>`).join("") || `<div class="empty-box">No monthly history yet.</div>`;
+        document.getElementById("schemesCountBadge").textContent = `${state.schemes.length} schemes`;
+        document.getElementById("schemesList").innerHTML = state.schemes.length ? state.schemes.map(s => `
+          <div class="list-item"><div><div class="list-title">${esc(s.name)}</div><div class="meta">${esc(s.date)}</div></div><button type="button" class="habit-del-btn" data-del-scheme="${esc(s.id)}">×</button></div>
+        `).join("") : `<div class="empty-box">No schemes added yet.</div>`;
+
+        document.getElementById("phasesCountBadge").textContent = `${state.phases.length} phases`;
+        document.getElementById("phasesList").innerHTML = state.phases.map(p => `
+          <div class="list-item"><div><div class="list-title">${esc(p.name)}</div><div class="meta">${(p.subjects || []).length} subjects</div></div>${state.phases.length > 1 ? `<button type="button" class="habit-del-btn" data-del-phase="${esc(p.id)}">×</button>` : ""}</div>
+        `).join("");
 
         document.getElementById("cfgName").value = state.profile.name;
         document.getElementById("cfgStudyGoal").value = state.profile.dailyStudyGoalHrs;
@@ -1259,6 +1377,34 @@
         renderAll();
       });
 
+      const addHabitWidget = () => {
+        const inp = document.getElementById("habitWidgetName");
+        if (!inp) return;
+        const name = inp.value.trim();
+        if (!name) return;
+        state.habitWidgets = Array.isArray(state.habitWidgets) ? state.habitWidgets.slice(0, 6) : ["Discipline", "Study", "Fitness", "Glow-Up"];
+        if (state.habitWidgets.length >= 6) {
+          showToast("Maximum 6 widgets reached");
+          return;
+        }
+        if (state.habitWidgets.some(w => w.toLowerCase() === name.toLowerCase())) {
+          showToast("Widget already exists");
+          return;
+        }
+        state.habitWidgets.push(name);
+        inp.value = "";
+        saveState();
+        renderAll();
+        showToast("Widget added");
+      };
+      document.getElementById("habitWidgetAdd")?.addEventListener("click", addHabitWidget);
+      document.getElementById("habitWidgetName")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addHabitWidget();
+        }
+      });
+
       document.getElementById("bodyAdd").addEventListener("click", () => {
         const weight = document.getElementById("bodyWeight").value.trim();
         const note = document.getElementById("bodyNote").value.trim();
@@ -1380,6 +1526,92 @@
         showToast("Settings saved");
       });
 
+      document.getElementById("schemeAdd")?.addEventListener("click", () => {
+        const name = document.getElementById("schemeName").value.trim();
+        const date = document.getElementById("schemeDate").value;
+        if (!name || !date) return;
+        state.schemes.push({ id: "sc_" + Date.now(), name, date });
+        document.getElementById("schemeName").value = "";
+        document.getElementById("schemeDate").value = "";
+        saveState();
+        renderAll();
+        showToast("Scheme added");
+      });
+
+      const addPhase = () => {
+        const inp = document.getElementById("newPhaseName");
+        const name = inp?.value.trim();
+        if (!name) return;
+        const nextId = Date.now();
+        state.phases.push({ id: nextId, name, subjects: [{ id: `p_${nextId}_0`, name: "General Study" }] });
+        inp.value = "";
+        saveState();
+        renderAll();
+        showToast("Phase added");
+      };
+      document.getElementById("addPhaseBtn")?.addEventListener("click", addPhase);
+      document.getElementById("quickAddPhaseBtn")?.addEventListener("click", () => {
+        document.querySelector('.nav-btn[data-tab="settings"]')?.click();
+        setTimeout(() => document.getElementById("newPhaseName")?.focus(), 40);
+      });
+
+      document.getElementById("exportJson")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `life-planner-backup-${todayKey()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Backup exported");
+      });
+
+      document.getElementById("importJsonBtn")?.addEventListener("click", () => {
+        document.getElementById("importFile")?.click();
+      });
+      document.getElementById("importFile")?.addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            const base = defaultState();
+            state = Object.assign({}, base, parsed, {
+              profile: Object.assign({}, base.profile, parsed.profile || {}),
+              workoutDone: Object.assign({}, base.workoutDone, parsed.workoutDone || {}),
+              glowRoutines: Object.assign({}, base.glowRoutines, parsed.glowRoutines || {})
+            });
+            saveState();
+            renderAll();
+            showToast("Backup imported");
+          } catch {
+            showToast("Invalid JSON file");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("resetRecordsBtn")?.addEventListener("click", () => {
+        state.studySessions = [];
+        state.activeSession = null;
+        state.bodyLogs = [];
+        state.top3 = [];
+        state.bonusXp = 0;
+        state.weeklyBonusXp = 0;
+        saveState();
+        renderAll();
+        showToast("Records reset");
+      });
+
+      document.getElementById("resetAllBtn")?.addEventListener("click", () => {
+        state = defaultState();
+        saveState();
+        renderAll();
+        showToast("Factory reset complete");
+      });
+
       document.addEventListener("change", e => {
         const t = e.target;
         if (t.dataset.top3 !== undefined) {
@@ -1404,6 +1636,32 @@
       document.addEventListener("click", e => {
         const b = e.target.closest("button");
         if (!b) return;
+        if (b.id === "editSubjectsBtn" || b.id === "cancelSubjectsBtn") {
+          state.editingSubjects = b.id === "editSubjectsBtn" ? !state.editingSubjects : false;
+          renderAll();
+          return;
+        }
+        if (b.id === "saveSubjectsBtn") {
+          const curPhase = getCurrentPhase();
+          const existing = normalizePhaseSubjects(curPhase);
+          const lines = (document.getElementById("editSubjectsTextarea")?.value || "")
+            .split("\n")
+            .map(s => s.trim())
+            .filter(Boolean);
+          if (!lines.length) {
+            showToast("Keep at least 1 subject");
+            return;
+          }
+          curPhase.subjects = lines.map((name, idx) => ({
+            id: existing[idx]?.id || `sub_${curPhase.id}_${Date.now()}_${idx}`,
+            name
+          }));
+          state.editingSubjects = false;
+          saveState();
+          renderAll();
+          showToast("Focus cards updated");
+          return;
+        }
         if (b.id === "toggleGlowEditBtn") {
           state.editingGlowSection = !state.editingGlowSection;
           renderAll();
@@ -1487,12 +1745,19 @@
           if (state.editingHabitWidgetIdx === idx) state.editingHabitWidgetIdx = null;
           showToast("Widget removed");
         } else if (b.dataset.phase) state.phase = b.dataset.phase;
-        else if (b.dataset.phase) state.phase = b.dataset.phase;
         else if (b.dataset.workoutDay) state.selectedWorkoutDay = b.dataset.workoutDay;
         else if (b.dataset.toggleWorkout) state.workoutDone[b.dataset.toggleWorkout] = !state.workoutDone[b.dataset.toggleWorkout];
         else if (b.dataset.delTop3 !== undefined) state.top3.splice(Number(b.dataset.delTop3), 1);
         else if (b.dataset.delHabit) state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
         else if (b.dataset.delScheme) state.schemes = state.schemes.filter(x => x.id !== b.dataset.delScheme);
+        else if (b.dataset.delPhase) {
+          if (state.phases.length <= 1) return;
+          state.phases = state.phases.filter(p => String(p.id) !== String(b.dataset.delPhase));
+          if (!state.phases.some(p => String(p.id) === String(state.phase))) {
+            state.phase = state.phases[0].id;
+          }
+          showToast("Phase removed");
+        }
         else if (b.dataset.delBody !== undefined) state.bodyLogs.splice(Number(b.dataset.delBody), 1);
         else if (b.dataset.removePlayer) {
           const targetId = b.dataset.removePlayer;
