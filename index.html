@@ -618,6 +618,7 @@
           <div class="row-form" style="margin-top:0;">
             <input type="text" id="cfgSupabaseUrl" placeholder="Supabase URL (https://xxxx.supabase.co)" style="flex:1;min-width:220px;" />
             <input type="text" id="cfgSupabaseKey" placeholder="Supabase Anon Key" style="flex:1;min-width:220px;" />
+            <input type="text" id="cfgRoomCode" placeholder="Room Code (e.g. LOCK2027)" style="width:170px;" />
             <button type="button" class="btn emerald" id="cfgSaveSync">Save &amp; Sync</button>
           </div>
         </div>
@@ -727,12 +728,9 @@
             { id: 2, name: "Phase 2: ACCA & Skills", subjects: PHASE_2_SUBJECTS.map((n, i) => ({ id: "p2_" + i, name: n })) }
           ],
           profile: { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" },
-          sync: { url: "", anonKey: "", lastSyncedAt: "" },
-          remotePlayers: [
-            { id: "friend_aria", name: "Aria", xp: 420, weeklyXp: 135, online: true, lastSeen: "online" },
-            { id: "friend_liam", name: "Liam", xp: 295, weeklyXp: 90, online: false, lastSeen: "last seen 2h ago" },
-            { id: "friend_noah", name: "Noah", xp: 160, weeklyXp: 55, online: false, lastSeen: "last seen yesterday" }
-          ],
+          playerId: "p_" + Math.random().toString(36).slice(2, 10),
+          sync: { url: "", anonKey: "", roomCode: "LOCK2027", lastSyncedAt: "" },
+          remotePlayers: [],
           schemes: [],
           top3: [],
           habits: [
@@ -800,8 +798,9 @@
           const parsed = JSON.parse(raw);
           const merged = Object.assign({}, base, parsed);
           merged.profile = Object.assign({}, base.profile, parsed.profile || {});
+          merged.playerId = typeof parsed.playerId === "string" && parsed.playerId.trim() ? parsed.playerId.trim() : base.playerId;
           merged.sync = Object.assign({}, base.sync, parsed.sync || {});
-          merged.remotePlayers = Array.isArray(parsed.remotePlayers) ? parsed.remotePlayers : base.remotePlayers;
+          merged.remotePlayers = Array.isArray(parsed.remotePlayers) ? parsed.remotePlayers : [];
           merged.phases = Array.isArray(parsed.phases) && parsed.phases.length ? parsed.phases : base.phases;
           merged.habits = Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : base.habits;
           merged.habitWidgets = Array.isArray(parsed.habitWidgets) && parsed.habitWidgets.length
@@ -996,7 +995,7 @@
 
         const isOnline = navigator.onLine !== false;
         const myEntry = {
-          id: "me",
+          id: state.playerId,
           name: `${state.profile.name} (You)`,
           xp: shownXp,
           isMe: true,
@@ -1004,14 +1003,28 @@
           lastSeen: isOnline ? "online" : `last seen ${tKey}`
         };
 
-        const friends = (Array.isArray(state.remotePlayers) ? state.remotePlayers : []).map(p => ({
-          id: p.id || p.name,
-          name: p.name || "Player",
-          xp: mode === "weekly" ? Number(p.weeklyXp ?? p.xp ?? 0) : Number(p.xp ?? 0),
-          isMe: false,
-          online: Boolean(p.online),
-          lastSeen: p.online ? "online" : (p.lastSeen || "last seen recently")
-        }));
+        const dedupedFriends = new Map();
+        (Array.isArray(state.remotePlayers) ? state.remotePlayers : []).forEach(p => {
+          const pid = String(p.playerId || p.id || "").trim();
+          const pname = String(p.name || "").trim();
+          if (!pid || pid === state.playerId) return;
+          if (pname && pname.toLowerCase() === String(state.profile.name || "").trim().toLowerCase() && !p.playerId) return;
+          const lastSeenTs = p.lastSeenAt ? Date.parse(p.lastSeenAt) : 0;
+          const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 120000 : Boolean(p.online);
+          const candidate = {
+            id: pid,
+            name: pname || "Player",
+            xp: mode === "weekly" ? Number(p.weeklyXp ?? p.xp ?? 0) : Number(p.xp ?? 0),
+            isMe: false,
+            online: isFresh,
+            lastSeen: isFresh ? "online" : (p.lastSeen || (p.lastSeenAt ? `last seen ${String(p.lastSeenAt).slice(0, 10)}` : "offline"))
+          };
+          const existing = dedupedFriends.get(pid);
+          if (!existing || candidate.xp >= existing.xp) {
+            dedupedFriends.set(pid, candidate);
+          }
+        });
+        const friends = Array.from(dedupedFriends.values());
 
         const entries = [myEntry, ...friends].sort((a, b) => b.xp - a.xp);
         const myRank = Math.max(1, entries.findIndex(e => e.isMe) + 1);
@@ -1039,11 +1052,14 @@
 
         const urlInp = document.getElementById("cfgSupabaseUrl");
         const keyInp = document.getElementById("cfgSupabaseKey");
+        const roomInp = document.getElementById("cfgRoomCode");
         const syncBadge = document.getElementById("mpSyncStatus");
         if (urlInp) urlInp.value = state.sync?.url || "";
         if (keyInp) keyInp.value = state.sync?.anonKey || "";
+        if (roomInp) roomInp.value = state.sync?.roomCode || "LOCK2027";
         if (syncBadge) {
-          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? "Cloud Linked" : "Local Only";
+          const room = state.sync?.roomCode || "LOCK2027";
+          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? `Room: ${room}` : "Local Only";
         }
         const pillars = Array.isArray(state.habitWidgets) && state.habitWidgets.length
           ? state.habitWidgets.slice(0, 6)
@@ -1068,23 +1084,20 @@
             const removeBtn = pillars.length > 1
               ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-widget="${pIdx}">Remove</button>`
               : "";
-            const editPanel = isEditing ? `
-              <div class="widget-rename-bar row-form" style="margin-top:0;margin-bottom:10px;">
-                <input type="text" maxlength="28" value="${esc(pillar)}" data-widget-rename-input="${pIdx}" style="flex:1;min-width:140px;" />
-                <button type="button" class="btn primary" style="padding:6px 10px;font-size:11.5px;" data-save-widget="${pIdx}">Save</button>
-                <button type="button" class="btn" style="padding:6px 10px;font-size:11.5px;" data-cancel-widget="1">Cancel</button>
-                ${removeBtn}
-              </div>
-            ` : "";
             return `
-              <div class="habit-group-card glass" data-widget-idx="${pIdx}">
+              <div class="habit-group-card glass">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-                  <div class="habit-group-title" style="margin-bottom:0;">${esc(pillar)}</div>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" data-edit-widget="${pIdx}">${isEditing ? "Editing" : "Edit"}</button>
-                  </div>
+                  <div class="habit-group-title" style="margin:0;">${esc(pillar)}</div>
+                  <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" data-edit-widget="${pIdx}">${isEditing ? "Done" : "Edit"}</button>
                 </div>
-                ${editPanel}
+                ${isEditing ? `
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <input type="text" maxlength="28" value="${esc(pillar)}" data-widget-rename-input="${pIdx}" style="flex:1;min-width:140px;padding:6px 10px;font-size:12px;" />
+                    <button type="button" class="btn emerald" style="padding:4px 9px;font-size:11px;" data-save-widget="${pIdx}">Save</button>
+                    <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" data-cancel-widget="${pIdx}">Cancel</button>
+                    ${removeBtn}
+                  </div>
+                ` : ""}
                 ${items.length ? items.map(h => `
                   <div class="habit-row">
                     <div class="list-left"><input type="checkbox" ${h.doneToday ? "checked" : ""} data-habit="${h.id}" /><span class="list-title ${h.doneToday ? "done" : ""}">${esc(h.name)}</span></div>
@@ -1098,10 +1111,6 @@
               </div>
             `;
           }).join("");
-          if (state.editingHabitWidgetIdx !== null) {
-            const inp = habitsGrid.querySelector(`[data-widget-rename-input="${state.editingHabitWidgetIdx}"]`);
-            if (inp) { inp.focus(); inp.select(); }
-          }
         }
 
         const day = state.selectedWorkoutDay || "Mon";
@@ -1113,42 +1122,36 @@
         }
         const cw = state.workoutSplit.find(w => w.day === day) || state.workoutSplit[0];
         const wDone = Boolean(state.workoutDone[cw.day]);
-        const editingGlow = Boolean(state.editingGlowSection);
-        document.getElementById("workoutDetail").innerHTML = `
-          <div class="workout-detail-box" style="flex-direction:column;gap:12px;">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%;">
-              <div style="flex:1;min-width:220px;">
-                <div class="workout-detail-title ${wDone ? "done" : ""}">${cw.day}: ${esc(cw.focus)}</div>
-                <ul class="workout-exercises">${cw.exercises.map(ex => `<li>${esc(ex)}</li>`).join("")}</ul>
-              </div>
-              <div class="workout-edit-actions" style="margin-left:auto;">
-                <button type="button" class="btn" id="toggleGlowEditBtn">${editingGlow ? "Done Editing" : "Edit"}</button>
-                <button type="button" class="btn ${wDone ? "emerald" : ""}" data-toggle-workout="${cw.day}">${wDone ? "Completed ✓" : "Mark Complete"}</button>
+        document.getElementById("workoutDetail").innerHTML = state.editingGlowSection ? `
+          <div class="workout-detail-box" style="flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;">
+              <input type="text" id="glowFocusInput" value="${esc(cw.focus)}" style="flex:1;min-width:180px;" />
+              <div class="workout-edit-actions">
+                <button type="button" class="btn emerald" id="saveGlowDayBtn">Save</button>
+                ${state.workoutSplit.length > 1 ? `<button type="button" class="btn danger" id="removeGlowDayBtn">Remove</button>` : ""}
+                <button type="button" class="btn" id="toggleGlowEditBtn">Done</button>
               </div>
             </div>
-            ${editingGlow ? `
-              <div style="border-top:1px solid var(--glass-border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-                <div class="row-form" style="margin-top:0;">
-                  <input type="text" id="glowFocusInput" value="${esc(cw.focus)}" placeholder="Focus (e.g. Push)" style="flex:1;min-width:180px;" />
-                  <button type="button" class="btn emerald" id="saveGlowDayBtn">Save Day</button>
-                  ${state.workoutSplit.length > 1 ? `<button type="button" class="btn danger" id="removeGlowDayBtn">Remove</button>` : ""}
-                </div>
-                <textarea id="glowExercisesTextarea" class="workout-edit-textarea" style="margin-top:0;">${esc(cw.exercises.join("\n"))}</textarea>
-              </div>
-            ` : ""}
+            <textarea id="glowExercisesTextarea" class="workout-edit-textarea">${esc((cw.exercises || []).join("\n"))}</textarea>
+          </div>
+        ` : `
+          <div class="workout-detail-box">
+            <div><div class="workout-detail-title ${wDone ? "done" : ""}">${cw.day}: ${esc(cw.focus)}</div><ul class="workout-exercises">${(cw.exercises || []).map(ex => `<li>${esc(ex)}</li>`).join("")}</ul></div>
+            <div class="workout-edit-actions">
+              <button type="button" class="btn" id="toggleGlowEditBtn">Edit</button>
+              <button type="button" class="btn ${wDone ? "emerald" : ""}" data-toggle-workout="${cw.day}">${wDone ? "Completed ✓" : "Mark Complete"}</button>
+            </div>
           </div>`;
 
         ["am", "pm", "weekly"].forEach(k => {
           const el = document.getElementById(`${k}RoutineList`);
           if (!el) return;
           el.innerHTML = (state.glowRoutines[k] || []).map(item => `
-            <div class="routine-item" style="justify-content:space-between;">
-              <label style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
-                <input type="checkbox" ${item.done ? "checked" : ""} data-routine="${k}" data-routine-id="${item.id}" />
-                <span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span>
-              </label>
-              ${editingGlow ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-routine="${k}" data-routine-id="${item.id}">Remove</button>` : ""}
-            </div>
+            <label class="routine-item">
+              <input type="checkbox" ${item.done ? "checked" : ""} data-routine="${k}" data-routine-id="${item.id}" />
+              <span class="list-title ${item.done ? "done" : ""}" style="flex:1;">${esc(item.text)}</span>
+              ${state.editingGlowSection ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-routine="${k}" data-routine-id="${item.id}">Remove</button>` : ""}
+            </label>
           `).join("");
         });
 
@@ -1523,8 +1526,12 @@
       });
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
+      setInterval(() => {
+        if (state.sync?.url && state.sync?.anonKey && navigator.onLine !== false) {
+          syncMultiplayerBoard(true);
+        }
+      }, 30000);
 
-      // Transparent magnetic cursor pull (no colored overlays or circles)
       (function initMagneticCursor() {
         if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
         const BOX_SEL = ".cd-box, .card, .habit-group-card, .routine-card, .habits-add-bar";
