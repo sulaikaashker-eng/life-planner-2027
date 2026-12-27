@@ -948,6 +948,63 @@
         if (sumEl) sumEl.textContent = `${activeDays}/90 active days`;
       }
 
+      function renderStudyHistory() {
+        const dailyEl = document.getElementById("historyDaily");
+        const weeklyEl = document.getElementById("historyWeekly");
+        const monthlyEl = document.getElementById("historyMonthly");
+        if (!dailyEl || !weeklyEl || !monthlyEl) return;
+
+        const sessions = Array.isArray(state.studySessions) ? state.studySessions : [];
+        if (!sessions.length) {
+          dailyEl.innerHTML = `<div class="empty-box">No study history logged yet.</div>`;
+          weeklyEl.innerHTML = `<div class="empty-box">No weekly totals yet.</div>`;
+          monthlyEl.innerHTML = `<div class="empty-box">No monthly averages yet.</div>`;
+          return;
+        }
+
+        const byDay = {};
+        const byWeek = {};
+        const byMonth = {};
+
+        sessions.forEach(s => {
+          const d = s.date || todayKey();
+          const sec = Number(s.durationSec) || 0;
+          byDay[d] = (byDay[d] || 0) + sec;
+          const wk = weekKey(d);
+          byWeek[wk] = (byWeek[wk] || 0) + sec;
+          const mk = monthKey(d);
+          byMonth[mk] = (byMonth[mk] || 0) + sec;
+        });
+
+        const daysSorted = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+        dailyEl.innerHTML = daysSorted.map(d => `
+          <div class="list-item">
+            <div><div class="list-title">${esc(d)}</div><div class="meta">Daily total</div></div>
+            <span class="badge">${fmtHM(byDay[d])}</span>
+          </div>
+        `).join("");
+
+        const weeksSorted = Object.keys(byWeek).sort((a, b) => b.localeCompare(a));
+        weeklyEl.innerHTML = weeksSorted.map(wk => `
+          <div class="list-item">
+            <div><div class="list-title">${esc(wk)}</div><div class="meta">Weekly total</div></div>
+            <span class="badge">${fmtHM(byWeek[wk])}</span>
+          </div>
+        `).join("");
+
+        const monthsSorted = Object.keys(byMonth).sort((a, b) => b.localeCompare(a));
+        monthlyEl.innerHTML = monthsSorted.map(mk => {
+          const dim = Math.max(1, daysInMonth(mk));
+          const avgSec = Math.round(byMonth[mk] / dim);
+          return `
+            <div class="list-item">
+              <div><div class="list-title">${esc(mk)}</div><div class="meta">Total: ${fmtHM(byMonth[mk])}</div></div>
+              <span class="badge">Avg ${fmtHM(avgSec)}/d</span>
+            </div>
+          `;
+        }).join("");
+      }
+
       function renderAll() {
         applyTheme();
         const tKey = todayKey();
@@ -1249,6 +1306,7 @@
 
         document.getElementById("cfgName").value = state.profile.name;
         document.getElementById("cfgStudyGoal").value = state.profile.dailyStudyGoalHrs;
+        renderStudyHistory();
         updateTimerUI();
       }
 
