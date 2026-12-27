@@ -557,6 +557,13 @@
             <span class="badge" id="todaySessionsTotal">0h 00m</span>
           </div>
           <div id="todaySessionsList"></div>
+          <div class="row-form" style="margin-top:14px;">
+            <input type="date" id="manualSessionDate" />
+            <select id="manualSessionSubject" style="flex:1;min-width:180px;"></select>
+            <input type="number" id="manualSessionHours" min="0" max="24" placeholder="Hrs" style="width:85px;" />
+            <input type="number" id="manualSessionMins" min="0" max="59" placeholder="Mins" style="width:90px;" />
+            <button type="button" class="btn emerald" id="manualSessionAdd">+ Log Past Session</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -594,6 +601,14 @@
               <span class="badge" id="mpSyncStatus">Public Board</span>
               <button type="button" class="btn" id="mpSyncBtn" style="padding:5px 10px;font-size:11.5px;">Refresh</button>
             </div>
+          </div>
+          <div class="row-form" style="margin-top:0;margin-bottom:12px;">
+            <input type="text" id="mpFriendName" placeholder="Friend name" style="flex:1;min-width:150px;" />
+            <input type="number" id="mpFriendXp" min="0" placeholder="XP" style="width:105px;" />
+            <input type="number" id="mpFriendMins" min="0" placeholder="Today mins" style="width:120px;" />
+            <input type="number" id="mpFriendHabits" min="0" max="20" placeholder="Habits" style="width:95px;" />
+            <input type="number" id="mpFriendStreak" min="0" placeholder="Streak d" style="width:105px;" />
+            <button type="button" class="btn emerald" id="mpAddFriendBtn">+ Add Friend</button>
           </div>
           <div id="mpLeaderboard"></div>
           <div class="meta" id="mpSyncHint" style="margin-top:10px;"></div>
@@ -1190,6 +1205,15 @@
         sel.innerHTML = phaseSubjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
         if (phaseSubjects.some(s => s.id === prev)) sel.value = prev;
 
+        const manualSubSel = document.getElementById("manualSessionSubject");
+        if (manualSubSel) {
+          const prevManual = manualSubSel.value;
+          manualSubSel.innerHTML = phaseSubjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+          if (phaseSubjects.some(s => s.id === prevManual)) manualSubSel.value = prevManual;
+        }
+        const manualDateInp = document.getElementById("manualSessionDate");
+        if (manualDateInp && !manualDateInp.value) manualDateInp.value = tKey;
+
         const editBtn = document.getElementById("editSubjectsBtn");
         if (editBtn) editBtn.textContent = state.editingSubjects ? "Cancel" : "Edit";
 
@@ -1354,6 +1378,34 @@
         showToast(`Saved ${fmtHM(dur)}`);
       });
 
+      document.getElementById("manualSessionAdd")?.addEventListener("click", () => {
+        const curPhase = getCurrentPhase();
+        const phaseSubjects = normalizePhaseSubjects(curPhase);
+        const dateVal = document.getElementById("manualSessionDate")?.value || todayKey();
+        const subId = document.getElementById("manualSessionSubject")?.value;
+        const foundSub = phaseSubjects.find(s => s.id === subId) || phaseSubjects[0];
+        const hrs = Math.max(0, Number(document.getElementById("manualSessionHours")?.value) || 0);
+        const mins = Math.max(0, Number(document.getElementById("manualSessionMins")?.value) || 0);
+        const durationSec = Math.round((hrs * 3600) + (mins * 60));
+        if (durationSec <= 0) {
+          showToast("Enter hours or minutes to log");
+          return;
+        }
+        state.studySessions.unshift({
+          id: "s_manual_" + Date.now(),
+          date: dateVal,
+          subject: foundSub ? foundSub.name : "General Study",
+          subjectId: foundSub ? foundSub.id : null,
+          phaseId: curPhase.id,
+          durationSec
+        });
+        document.getElementById("manualSessionHours").value = "";
+        document.getElementById("manualSessionMins").value = "";
+        saveState();
+        renderAll();
+        showToast(`Restored ${fmtHM(durationSec)} for ${dateVal}`);
+      });
+
       document.getElementById("top3Add").addEventListener("click", () => {
         const inp = document.getElementById("top3Input");
         if (!inp.value.trim() || state.top3.length >= 3) return;
@@ -1509,6 +1561,50 @@
       }
 
       document.getElementById("mpSyncBtn")?.addEventListener("click", () => syncMultiplayerBoard(false));
+
+      document.getElementById("mpAddFriendBtn")?.addEventListener("click", () => {
+        const nameInput = document.getElementById("mpFriendName");
+        const xpInput = document.getElementById("mpFriendXp");
+        const minsInput = document.getElementById("mpFriendMins");
+        const habitsInput = document.getElementById("mpFriendHabits");
+        const streakInput = document.getElementById("mpFriendStreak");
+
+        const name = (nameInput?.value || "").trim();
+        if (!name) {
+          showToast("Enter a friend name");
+          return;
+        }
+
+        const xp = Math.max(0, Number(xpInput?.value) || 0);
+        const todaySec = Math.max(0, (Number(minsInput?.value) || 0) * 60);
+        const habitsDone = Math.max(0, Number(habitsInput?.value) || 0);
+        const streak = Math.max(0, Number(streakInput?.value) || 0);
+        const id = "manual_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+        state.remotePlayers = Array.isArray(state.remotePlayers) ? state.remotePlayers : [];
+        state.remotePlayers.push({
+          id,
+          playerId: id,
+          name,
+          xp,
+          todaySec,
+          habitsDone,
+          habitsTotal: Math.max(5, state.habits.length || 5),
+          streak,
+          online: false,
+          lastSeen: "manual log"
+        });
+
+        nameInput.value = "";
+        xpInput.value = "";
+        minsInput.value = "";
+        habitsInput.value = "";
+        streakInput.value = "";
+
+        saveState();
+        renderAll();
+        showToast(`Added ${name} to leaderboard`);
+      });
 
       document.getElementById("mpClearOthersBtn")?.addEventListener("click", () => {
         state.remotePlayers = [];
