@@ -599,6 +599,7 @@
             </div>
           </div>
           <div id="mpLeaderboard"></div>
+          <div class="meta" id="mpSyncHint" style="margin-top:10px;"></div>
         </div>
       </section>
 
@@ -614,11 +615,10 @@
         </div>
 
         <div class="card glass">
-          <div class="section-head"><div class="section-title">Multiplayer Cloud Sync (Supabase)</div><span class="badge" id="mpSyncStatus">Local Only</span></div>
+          <div class="section-head"><div class="section-title">Multiplayer Cloud Sync (Supabase)</div><span class="badge" id="mpSyncStatus">Public Board</span></div>
           <div class="row-form" style="margin-top:0;">
             <input type="text" id="cfgSupabaseUrl" placeholder="Supabase URL (https://xxxx.supabase.co)" style="flex:1;min-width:220px;" />
             <input type="text" id="cfgSupabaseKey" placeholder="Supabase Anon Key" style="flex:1;min-width:220px;" />
-            <input type="text" id="cfgRoomCode" placeholder="Room Code (e.g. LOCK2027)" style="width:170px;" />
             <button type="button" class="btn emerald" id="cfgSaveSync">Save &amp; Sync</button>
           </div>
         </div>
@@ -729,7 +729,7 @@
           ],
           profile: { name: "Champ", dailyStudyGoalHrs: 4, upcomingExamDate: "2027-01-04" },
           playerId: "p_" + Math.random().toString(36).slice(2, 10),
-          sync: { url: "", anonKey: "", roomCode: "LOCK2027", lastSyncedAt: "" },
+          sync: { url: "", anonKey: "", lastSyncedAt: "" },
           remotePlayers: [],
           schemes: [],
           top3: [],
@@ -1052,108 +1052,120 @@
 
         const urlInp = document.getElementById("cfgSupabaseUrl");
         const keyInp = document.getElementById("cfgSupabaseKey");
-        const roomInp = document.getElementById("cfgRoomCode");
         const syncBadge = document.getElementById("mpSyncStatus");
         if (urlInp) urlInp.value = state.sync?.url || "";
         if (keyInp) keyInp.value = state.sync?.anonKey || "";
-        if (roomInp) roomInp.value = state.sync?.roomCode || "LOCK2027";
         if (syncBadge) {
-          const room = state.sync?.roomCode || "LOCK2027";
-          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? `Room: ${room}` : "Local Only";
+          syncBadge.textContent = (state.sync?.url && state.sync?.anonKey) ? "Public Board" : "Local Only";
         }
-        const pillars = Array.isArray(state.habitWidgets) && state.habitWidgets.length
-          ? state.habitWidgets.slice(0, 6)
-          : ["Discipline", "Study", "Fitness", "Glow-Up"];
-        state.habitWidgets = pillars;
-        const pillarSel = document.getElementById("habitPillar");
-        if (pillarSel) {
-          const prevPillar = pillarSel.value;
-          pillarSel.innerHTML = pillars.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
-          if (pillars.includes(prevPillar)) pillarSel.value = prevPillar;
+        const syncHint = document.getElementById("mpSyncHint");
+        if (syncHint) {
+          const hasCloud = Boolean(state.sync?.url && state.sync?.anonKey);
+          syncHint.textContent = hasCloud
+            ? `Public leaderboard (auto-joined) · Last sync: ${state.sync?.lastSyncedAt ? state.sync.lastSyncedAt.slice(11, 19) + " UTC" : "never"}`
+            : "";
         }
-        const widgetCountBadge = document.getElementById("habitWidgetCount");
-        if (widgetCountBadge) widgetCountBadge.textContent = `${pillars.length} / 6 widgets`;
-        const widgetAddBtn = document.getElementById("habitWidgetAdd");
-        if (widgetAddBtn) widgetAddBtn.disabled = pillars.length >= 6;
+      async function syncMultiplayerBoard(silent = false) {
+        const url = (state.sync?.url || "").trim().replace(/\/+$/, "");
+        const key = (state.sync?.anonKey || "").trim();
+        const myXp = getMyTotalXp();
+        const wk = weekKey(todayKey());
+        const myWeeklyXp = Math.floor(state.studySessions.filter(s => weekKey(s.date) === wk).reduce((a, b) => a + (b.durationSec || 0), 0) / 60) + (Number(state.weeklyBonusXp) || 0);
 
-        const habitsGrid = document.getElementById("habitsGroupedGrid");
-        if (habitsGrid) {
-          habitsGrid.innerHTML = pillars.map((pillar, pIdx) => {
-            const items = state.habits.filter(h => (h.pillar || pillars[0]) === pillar);
-            const isEditing = state.editingHabitWidgetIdx === pIdx;
-            const removeBtn = pillars.length > 1
-              ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-widget="${pIdx}">Remove</button>`
-              : "";
-            return `
-              <div class="habit-group-card glass">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-                  <div class="habit-group-title" style="margin:0;">${esc(pillar)}</div>
-                  <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" data-edit-widget="${pIdx}">${isEditing ? "Done" : "Edit"}</button>
-                </div>
-                ${isEditing ? `
-                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-                    <input type="text" maxlength="28" value="${esc(pillar)}" data-widget-rename-input="${pIdx}" style="flex:1;min-width:140px;padding:6px 10px;font-size:12px;" />
-                    <button type="button" class="btn emerald" style="padding:4px 9px;font-size:11px;" data-save-widget="${pIdx}">Save</button>
-                    <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" data-cancel-widget="${pIdx}">Cancel</button>
-                    ${removeBtn}
-                  </div>
-                ` : ""}
-                ${items.length ? items.map(h => `
-                  <div class="habit-row">
-                    <div class="list-left"><input type="checkbox" ${h.doneToday ? "checked" : ""} data-habit="${h.id}" /><span class="list-title ${h.doneToday ? "done" : ""}">${esc(h.name)}</span></div>
-                    <div class="habit-row-right">
-                      <div class="dots-7">${(h.history || [0,0,0,0,0,0,0]).map(v => `<span class="dot-7 ${v ? "on" : ""}"></span>`).join("")}</div>
-                      <span class="habit-streak">${h.streak || 0}d</span>
-                      <button type="button" class="habit-del-btn" data-del-habit="${h.id}">×</button>
-                    </div>
-                  </div>
-                `).join("") : `<div class="empty-box">No ${esc(pillar)} habits yet.</div>`}
-              </div>
-            `;
-          }).join("");
+        if (!url || !key) {
+          renderAll();
+          if (!silent) showToast("Add Supabase URL + Key in Settings & Data for public board");
+          return;
         }
 
-        const day = state.selectedWorkoutDay || "Mon";
-        const dayPills = document.getElementById("workoutDayPills");
-        if (dayPills) {
-          dayPills.innerHTML = state.workoutSplit.map(w =>
-            `<button type="button" class="day-pill ${w.day === day ? "active" : ""}" data-workout-day="${w.day}">${w.day}</button>`
-          ).join("");
-        }
-        const cw = state.workoutSplit.find(w => w.day === day) || state.workoutSplit[0];
-        const wDone = Boolean(state.workoutDone[cw.day]);
-        document.getElementById("workoutDetail").innerHTML = state.editingGlowSection ? `
-          <div class="workout-detail-box" style="flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;">
-              <input type="text" id="glowFocusInput" value="${esc(cw.focus)}" style="flex:1;min-width:180px;" />
-              <div class="workout-edit-actions">
-                <button type="button" class="btn emerald" id="saveGlowDayBtn">Save</button>
-                ${state.workoutSplit.length > 1 ? `<button type="button" class="btn danger" id="removeGlowDayBtn">Remove</button>` : ""}
-                <button type="button" class="btn" id="toggleGlowEditBtn">Done</button>
-              </div>
-            </div>
-            <textarea id="glowExercisesTextarea" class="workout-edit-textarea">${esc((cw.exercises || []).join("\n"))}</textarea>
-          </div>
-        ` : `
-          <div class="workout-detail-box">
-            <div><div class="workout-detail-title ${wDone ? "done" : ""}">${cw.day}: ${esc(cw.focus)}</div><ul class="workout-exercises">${(cw.exercises || []).map(ex => `<li>${esc(ex)}</li>`).join("")}</ul></div>
-            <div class="workout-edit-actions">
-              <button type="button" class="btn" id="toggleGlowEditBtn">Edit</button>
-              <button type="button" class="btn ${wDone ? "emerald" : ""}" data-toggle-workout="${cw.day}">${wDone ? "Completed ✓" : "Mark Complete"}</button>
-            </div>
-          </div>`;
+        try {
+          const endpoint = `${url}/rest/v1/leaderboard_players`;
+          const headers = {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          };
 
-        ["am", "pm", "weekly"].forEach(k => {
-          const el = document.getElementById(`${k}RoutineList`);
-          if (!el) return;
-          el.innerHTML = (state.glowRoutines[k] || []).map(item => `
-            <label class="routine-item">
-              <input type="checkbox" ${item.done ? "checked" : ""} data-routine="${k}" data-routine-id="${item.id}" />
-              <span class="list-title ${item.done ? "done" : ""}" style="flex:1;">${esc(item.text)}</span>
-              ${state.editingGlowSection ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:11px;" data-del-routine="${k}" data-routine-id="${item.id}">Remove</button>` : ""}
-            </label>
-          `).join("");
-        });
+          const payload = [{
+            player_id: state.playerId,
+            name: state.profile.name || "Champ",
+            xp: myXp,
+            weekly_xp: myWeeklyXp,
+            online: navigator.onLine !== false,
+            last_seen: new Date().toISOString()
+          }];
+
+          let pushRes = await fetch(`${endpoint}?on_conflict=player_id`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload)
+          });
+
+          // Fallback if the Supabase table only has a unique constraint on `name`
+          if (!pushRes.ok) {
+            pushRes = await fetch(`${endpoint}?on_conflict=name`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify([{
+                name: state.profile.name || "Champ",
+                xp: myXp,
+                weekly_xp: myWeeklyXp,
+                online: navigator.onLine !== false,
+                last_seen: new Date().toISOString()
+              }])
+            });
+          }
+
+          const res = await fetch(`${endpoint}?order=xp.desc&limit=100`, { headers });
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            throw new Error(errText || `HTTP ${res.status}`);
+          }
+
+          const rows = await res.json();
+          const meName = (state.profile.name || "Champ").trim().toLowerCase();
+
+          state.remotePlayers = (Array.isArray(rows) ? rows : [])
+            .filter(r => {
+              const rid = String(r.player_id || "").trim();
+              if (rid && rid === state.playerId) return false;
+              return String(r.name || "").trim().toLowerCase() !== meName;
+            })
+            .map((r, i) => {
+              const lastSeenTs = r.last_seen ? Date.parse(r.last_seen) : 0;
+              const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(r.online);
+              return {
+                id: String(r.player_id || `sb_${i}_${r.name}`),
+                playerId: String(r.player_id || `sb_${i}_${r.name}`),
+                name: r.name || "Player",
+                xp: Number(r.xp || 0),
+                weeklyXp: Number(r.weekly_xp || 0),
+                online: isFresh,
+                lastSeenAt: r.last_seen || "",
+                lastSeen: isFresh ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "offline")
+              };
+            });
+          state.sync.lastSyncedAt = new Date().toISOString();
+          saveState();
+          renderAll();
+          if (!silent) showToast(`Public board synced (${state.remotePlayers.length + 1})`);
+        } catch (err) {
+          renderAll();
+          if (!silent) showToast(`Sync error: ${String(err.message || err).slice(0, 60)}`);
+        }
+      }
+
+      document.getElementById("mpSyncBtn")?.addEventListener("click", () => syncMultiplayerBoard(false));
+      document.getElementById("cfgSaveSync")?.addEventListener("click", () => {
+        state.sync = {
+          url: document.getElementById("cfgSupabaseUrl")?.value.trim() || "",
+          anonKey: document.getElementById("cfgSupabaseKey")?.value.trim() || "",
+          lastSyncedAt: state.sync?.lastSyncedAt || ""
+        };
+        saveState();
+        syncMultiplayerBoard(false);
+      });
 
         document.getElementById("bodyLogList").innerHTML = state.bodyLogs.length ? state.bodyLogs.map((b, i) => `
           <div class="list-item" style="margin-top:8px;"><div><div class="list-title">${esc(b.weight || "Entry")}</div><div class="meta">${esc(b.date)} ${esc(b.note || "")}</div></div><button type="button" class="habit-del-btn" data-del-body="${i}">×</button></div>
@@ -1277,6 +1289,7 @@
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
         document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + btn.dataset.tab));
         updateTimerUI();
+        if (btn.dataset.tab === "multiplayer") syncMultiplayerBoard(true);
       });
 
       document.querySelectorAll("[data-accent-key]").forEach(dot => {
@@ -1403,6 +1416,7 @@
         state.profile.dailyStudyGoalHrs = Math.max(0.5, Number(document.getElementById("cfgStudyGoal").value) || 4);
         saveState();
         renderAll();
+        syncMultiplayerBoard(true);
         showToast("Settings saved");
       });
 
@@ -1596,6 +1610,9 @@
       })();
 
       renderAll();
+      if (state.sync?.url && state.sync?.anonKey && navigator.onLine !== false) {
+        syncMultiplayerBoard(true);
+      }
     })();
   </script>
 </body>
