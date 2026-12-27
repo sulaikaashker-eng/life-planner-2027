@@ -648,7 +648,6 @@
           <div class="row-form" style="margin-top:0;">
             <input type="text" id="cfgName" placeholder="Your name" />
             <input type="number" id="cfgStudyGoal" min="0.5" max="16" step="0.5" placeholder="Daily study goal (hrs)" />
-            <input type="date" id="cfgUpcomingExam" />
             <button class="btn primary" id="cfgSave">Save Settings</button>
           </div>
         </div>
@@ -1006,14 +1005,17 @@
         document.getElementById("kpiStreak").textContent = `${bestStreak} d`;
         document.getElementById("kpiStudyTarget").textContent = `Daily goal: ${state.profile.dailyStudyGoalHrs}h study`;
 
-        const milestones = [
-          { label: `Upcoming Exam (${state.profile.upcomingExamDate})`, date: state.profile.upcomingExamDate, tone: "" },
-          ...state.schemes.map((s, i) => ({ label: `${s.name} (${s.date})`, date: s.date, tone: i % 2 ? "emerald" : "amber" }))
-        ];
-        document.getElementById("countdowns").innerHTML = milestones.map(m => {
-          const diff = Math.ceil((new Date(m.date + "T00:00:00") - new Date(tKey + "T00:00:00")) / 86400000);
-          return `<div class="cd-box ${m.tone}"><div class="cd-label">${esc(m.label)}</div><div class="cd-days">${diff > 0 ? diff + " days" : diff === 0 ? "Today" : "Done"}</div></div>`;
-        }).join("");
+        const milestones = state.schemes.map((s, i) => ({
+          label: `${s.name} (${s.date})`,
+          date: s.date,
+          tone: i % 2 ? "emerald" : "amber"
+        }));
+        document.getElementById("countdowns").innerHTML = milestones.length
+          ? milestones.map(m => {
+              const diff = Math.ceil((new Date(m.date + "T00:00:00") - new Date(tKey + "T00:00:00")) / 86400000);
+              return `<div class="cd-box ${m.tone}"><div class="cd-label">${esc(m.label)}</div><div class="cd-days">${diff > 0 ? diff + " days" : diff === 0 ? "Today" : "Done"}</div></div>`;
+            }).join("")
+          : `<div class="empty-box" style="grid-column:1/-1;">No exam countdowns yet. Add schemes in Settings &amp; Data.</div>`;
 
         const pct = Math.min(100, Math.round((todaySec / Math.max(1, state.profile.dailyStudyGoalHrs * 3600)) * 100));
         document.getElementById("ringArc").style.strokeDashoffset = String(339.29 - (339.29 * pct) / 100);
@@ -1142,7 +1144,6 @@
 
         document.getElementById("cfgName").value = state.profile.name;
         document.getElementById("cfgStudyGoal").value = state.profile.dailyStudyGoalHrs;
-        document.getElementById("cfgUpcomingExam").value = state.profile.upcomingExamDate;
         updateTimerUI();
       }
 
@@ -1296,7 +1297,6 @@
       document.getElementById("cfgSave").addEventListener("click", () => {
         state.profile.name = document.getElementById("cfgName").value.trim() || "Champ";
         state.profile.dailyStudyGoalHrs = Math.max(0.5, Number(document.getElementById("cfgStudyGoal").value) || 4);
-        state.profile.upcomingExamDate = document.getElementById("cfgUpcomingExam").value || "2027-01-04";
         saveState();
         renderAll();
         showToast("Settings saved");
