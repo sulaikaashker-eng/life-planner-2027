@@ -390,8 +390,7 @@
     .badge-grid .badge.locked { opacity: .35; }
     @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .flame, .level-banner, .xp-float { animation: none; } }
     #focusOverlay { color: #f8fafc; --text: #f8fafc; --muted: #cbd5e1; --text-muted: #cbd5e1; }
-    .quick-note { width: 100%; box-sizing: border-box; min-height: 140px; resize: vertical; padding: 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,.4); background: transparent; color: inherit; font: inherit; cursor: text; }
-    #focusOverlay { overflow-y: auto; }
+      #focusOverlay { overflow-y: auto; }
   </style>
 </head>
 <body>
@@ -2368,28 +2367,6 @@
         }
       }
       setInterval(drawSky, 100);
-
-      // Quick notes: park distracting thoughts beside the timer, and in Focus Mode
-      function notesCard(id) {
-        const card = document.createElement("div");
-        card.className = "card glass";
-        card.innerHTML = `<div class="section-head"><div class="section-title">Quick Notes</div></div>
-          <textarea id="${id}" class="quick-note" maxlength="4000" aria-label="Quick notes" placeholder="Distracting thought? Park it here and get back to work."></textarea>`;
-        return card;
-      }
-      const sideNotes = notesCard("quickNotes");
-      document.getElementById("studymeterStageMount").closest(".card").after(sideNotes);
-      const focusNotes = notesCard("focusNotes");
-      focusNotes.style.cssText = "width:min(440px,90%);margin:14px auto;";
-      focusOverlay.append(focusNotes);
-      document.querySelectorAll(".quick-note").forEach(box => {
-        box.value = state.quickNotes || "";
-        box.addEventListener("input", () => {
-          state.quickNotes = box.value;
-          document.querySelectorAll(".quick-note").forEach(other => { if (other !== box) other.value = box.value; });
-          saveState();
-        });
-      });
 
       if (rolloverDay()) renderAll();
       setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
