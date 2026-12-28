@@ -1341,6 +1341,64 @@
         updateTimerUI();
       }
 
+      // Rain: soft downpour hiss plus thousands of separate drops, in stereo
+      function makeRain(ctx) {
+        const rate = ctx.sampleRate, len = rate * 12;
+        const buffer = ctx.createBuffer(2, len, rate);
+        const L = buffer.getChannelData(0), R = buffer.getChannelData(1);
+        for (const ch of [L, R]) {
+          let a = 0, b = 0, c = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            a = 0.99765 * a + w * 0.099; b = 0.963 * b + w * 0.2965; c = 0.57 * c + w * 1.0527;
+            ch[i] = (a + b + c + w * 0.1848) * 0.035;
+          }
+        }
+        const drops = (perSec, minHz, maxHz, ms, vol) => {
+          for (let n = 0; n < perSec * 12; n++) {
+            const start = Math.floor(Math.random() * len);
+            const dur = Math.floor(rate * ms * (0.5 + Math.random()) / 1000);
+            const step = 2 * Math.PI * (minHz + Math.random() * (maxHz - minHz)) / rate;
+            const amp = vol * Math.pow(Math.random(), 2), pan = Math.random();
+            for (let i = 0; i < dur; i++) {
+              const env = Math.min(1, i / 20) * Math.exp(-5 * i / dur);
+              const v = (Math.sin(step * i) * 0.4 + (Math.random() * 2 - 1) * 0.6) * env * amp;
+              const at = (start + i) % len; // wraps round so the loop has no gap
+              L[at] += v * (1 - pan); R[at] += v * pan;
+            }
+          }
+        };
+        drops(600, 2000, 7000, 3, 0.25); // fine patter
+        drops(25, 700, 2500, 14, 0.4);   // heavier drops nearby
+        return buffer;
+      }
+
+      // Hum: warm layered tones with a slow swell over a soft low rumble
+      function makeHum(ctx) {
+        const rate = ctx.sampleRate, len = rate * 12;
+        const buffer = ctx.createBuffer(2, len, rate);
+        // [pitch in Hz, volume]. Whole cycles fit in 12s, so the loop is seamless
+        const tones = [[55, 0.11], [82, 0.07], [110, 0.05], [165, 0.018]];
+        [0, 1].forEach(side => {
+          const ch = buffer.getChannelData(side);
+          let brown = 0;
+          const noise = new Float32Array(len);
+          for (let i = 0; i < len; i++) noise[i] = brown = (brown + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+          const drift = noise[len - 1] - noise[0];
+          for (let i = 0; i < len; i++) {
+            const t = i / rate;
+            let v = (noise[i] - drift * i / len) * 0.35;
+            tones.forEach(([hz, vol], n) => {
+              const swell = 0.8 + 0.2 * Math.sin(2 * Math.PI * (t * (n + 1) / 12 + side * 0.25));
+              // the right ear is a quarter Hz higher, which gives a slow, wide shimmer
+              v += Math.sin(2 * Math.PI * (hz + side * 0.25) * t) * vol * swell;
+            });
+            ch[i] = v;
+          }
+        });
+        return buffer;
+      }
+
       // Web Audio Soundscape
       let audioCtx = null, soundNode = null, activeSound = null;
       function stopSound() {
@@ -1363,11 +1421,12 @@
             data[i] = type === "white" ? white * 0.08 : (last = (last + 0.04 * white) / 1.04) * 0.35;
           }
           const src = audioCtx.createBufferSource();
-          src.buffer = buffer;
+          src.buffer = type === "rain" ? makeRain(audioCtx) : type === "hum" ? makeHum(audioCtx) : buffer;
           src.loop = true;
           const filter = audioCtx.createBiquadFilter();
           filter.type = type === "hum" ? "lowpass" : "bandpass";
-          filter.frequency.value = type === "hum" ? 140 : 900;
+          filter.frequency.value = type === "hum" ? 350 : 900;
+          if (type === "rain") { filter.type = "lowpass"; filter.frequency.value = 8000; filter.Q.value = 0.5; }
           src.connect(filter).connect(audioCtx.destination);
           src.start();
           soundNode = src;
