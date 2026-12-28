@@ -656,8 +656,8 @@
     (function () {
       const STORAGE_KEY = "life_planner_2027_v9";
       const PUBLIC_LEADERBOARD_CONFIG = {
-        url: "",
-        anonKey: ""
+        url: "https://pmiconvxjfkwgyjegivq.supabase.co",
+        anonKey: "sb_publishable__p_TjQZuHZRg8rZd4dpxAQ_uqshFWwE"
       };
       const PHASE_1_SUBJECTS = ["Standard Mathematics", "Science", "Social Science", "English", "French"];
       const PHASE_2_SUBJECTS = ["ACCA — BT", "ACCA — MA", "ACCA — FA", "Excel & SQL", "Case Studies"];
@@ -1505,21 +1505,10 @@
             body: JSON.stringify(payload)
           });
 
-          if (!pushRes.ok) {
-            pushRes = await fetch(`${endpoint}?on_conflict=name`, {
-              method: "POST",
-              headers,
-              body: JSON.stringify([{
-                name: state.profile.name || "Champ",
-                xp: myXp,
-                online: navigator.onLine !== false,
-                last_seen: new Date().toISOString()
-              }])
-            });
-          }
+          if (!pushRes.ok) throw new Error(`Upload failed (${pushRes.status}): ${await pushRes.text()}`);
 
           const res = await fetch(`${endpoint}?order=xp.desc&limit=100`, { headers });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`Download failed (${res.status}): ${await res.text()}`);
 
           const rows = await res.json();
           const meName = (state.profile.name || "Champ").trim().toLowerCase();
@@ -1550,8 +1539,10 @@
           saveState();
           renderAll();
           if (!silent) showToast(`Public board synced (${state.remotePlayers.length + 1})`);
-        } catch {
+        } catch (err) {
           renderAll();
+          const hint = document.getElementById("mpSyncHint");
+          if (hint) hint.textContent = `Sync error: ${err.message}`;
           if (!silent) showToast("Sync failed: check your Supabase setup");
         }
       }
