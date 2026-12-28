@@ -1099,6 +1099,7 @@
         document.getElementById("mpProgressTitle").textContent = `Level ${lv.level} Progress`;
         document.getElementById("mpProgressText").textContent = `${lv.currentXp} / ${lv.neededXp} XP`;
         document.getElementById("mpProgressBar").style.width = `${lv.pct}%`;
+        document.getElementById("mpNextLevelMeta").textContent = `${lv.neededXp - lv.currentXp} XP to go to reach Level ${lv.level + 1}.`;
 
         const medals = ["🥇", "🥈", "🥉"];
         document.getElementById("mpLeaderboard").innerHTML = entries.map((p, idx) => `
