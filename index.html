@@ -1472,79 +1472,62 @@
         renderAll();
       });
 
+      // Uses the "leaderboard" table: id, username, xp, level, last_seen
       async function syncMultiplayerBoard(silent = false) {
         const url = (PUBLIC_LEADERBOARD_CONFIG.url || "").trim().replace(/\/+$/, "");
         const key = (PUBLIC_LEADERBOARD_CONFIG.anonKey || "").trim();
-        const myXp = getMyTotalXp();
-        const todaySec = getSecondsForDate(todayKey());
-        const habitsDone = state.habits.filter(h => h.doneToday).length;
-        const streak = Math.max(0, ...state.habits.map(h => h.streak || 0));
 
         if (!url || !key) {
           renderAll();
           if (!silent) showToast("Not connected: add your Supabase URL and key in the file");
           return;
         }
+        // One sync at a time, so a new player is not inserted twice
+        if (syncMultiplayerBoard.busy) return;
+        syncMultiplayerBoard.busy = true;
 
         try {
-          const endpoint = `${url}/rest/v1/leaderboard_players`;
+          const endpoint = `${url}/rest/v1/leaderboard`;
           const headers = {
             apikey: key,
             ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }),
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=representation"
+            "Content-Type": "application/json"
           };
+          const request = async (query, options = {}) => {
+            const res = await fetch(endpoint + query, { headers, ...options });
+            if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+            return res;
+          };
+          const clean = v => String(v || "").trim().toLowerCase();
+          const getRows = async () => (await request("?select=id,username,xp,level,last_seen&order=xp.desc&limit=200")).json();
 
-          const payload = [{
-            player_id: state.playerId,
-            name: state.profile.name || "Champ",
-            xp: myXp,
-            today_sec: todaySec,
-            habits_done: habitsDone,
-            habits_total: state.habits.length,
-            streak,
-            online: navigator.onLine !== false,
-            last_seen: new Date().toISOString()
-          }];
+          let rows = await getRows();
+          const myName = String(state.profile.name || "").trim();
 
-          let pushRes = !hasSignedUp(state.profile.name) ? { ok: true } : await fetch(`${endpoint}?on_conflict=player_id`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify(payload)
-          });
+          if (hasSignedUp(myName)) {
+            const mine = rows.filter(r => clean(r.username) === clean(myName));
+            // Never lower a saved score, so a fresh device cannot wipe it
+            const xp = Math.max(getMyTotalXp(), ...mine.map(r => Number(r.xp) || 0));
+            const body = JSON.stringify({ username: myName, xp, level: getLevelInfo(xp).level, last_seen: new Date().toISOString() });
+            if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
+            else await request("", { method: "POST", body });
+            rows = await getRows();
+          }
 
-          if (!pushRes.ok) throw new Error(`Upload failed (${pushRes.status}): ${await pushRes.text()}`);
-
-          const res = await fetch(`${endpoint}?order=xp.desc&limit=100`, { headers });
-          if (!res.ok) throw new Error(`Download failed (${res.status}): ${await res.text()}`);
-
-          const rows = await res.json();
-          const meName = (state.profile.name || "Champ").trim().toLowerCase();
-
-          state.remotePlayers = (Array.isArray(rows) ? rows : [])
-            .filter(r => {
-              if (!hasSignedUp(r.name)) return false;
-              const rid = String(r.player_id || "").trim();
-              if (rid) return rid !== state.playerId;
-              return String(r.name || "").trim().toLowerCase() !== meName;
-            })
-            .map((r, i) => {
-              const lastSeenTs = r.last_seen ? Date.parse(r.last_seen) : 0;
-              const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(r.online);
-              return {
-                id: String(r.player_id || `sb_${i}_${r.name}`),
-                playerId: String(r.player_id || `sb_${i}_${r.name}`),
-                name: r.name || "Player",
-                xp: Number(r.xp || 0),
-                todaySec: Number(r.today_sec || 0),
-                habitsDone: Number(r.habits_done || 0),
-                habitsTotal: Number(r.habits_total || 5),
-                streak: Number(r.streak || 0),
-                online: isFresh,
-                lastSeenAt: r.last_seen || "",
-                lastSeen: isFresh ? "online" : (r.last_seen ? `last seen ${String(r.last_seen).slice(0, 10)}` : "offline")
-              };
-            });
+          const seen = new Set([clean(myName)]);
+          state.remotePlayers = rows.filter(r => {
+            const n = clean(r.username);
+            if (!hasSignedUp(n) || seen.has(n)) return false;
+            seen.add(n);
+            return true;
+          }).map(r => ({
+            id: `lb_${r.id}`,
+            playerId: `lb_${r.id}`,
+            name: r.username,
+            xp: Number(r.xp || 0),
+            online: r.last_seen ? Date.now() - Date.parse(r.last_seen) < 180000 : false,
+            lastSeenAt: r.last_seen || ""
+          }));
           saveState();
           renderAll();
           if (!silent) showToast(`Public board synced (${state.remotePlayers.length + 1})`);
@@ -1553,6 +1536,8 @@
           const hint = document.getElementById("mpSyncHint");
           if (hint) hint.textContent = `Sync error: ${err.message}`;
           if (!silent) showToast("Sync failed: check your Supabase setup");
+        } finally {
+          syncMultiplayerBoard.busy = false;
         }
       }
 
