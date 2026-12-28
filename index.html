@@ -752,6 +752,12 @@
         return s.paused ? base : base + Math.max(0, Date.now() - s.startTs);
       }
 
+      // "Champ" is the placeholder name, so it means the person has not joined yet
+      function hasSignedUp(name) {
+        const n = String(name || "").trim().toLowerCase();
+        return n !== "" && n !== "champ";
+      }
+
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
         return Math.floor(totalSec / 60) + Math.max(0, Number(state.bonusXp) || 0);
@@ -1049,7 +1055,7 @@
         (Array.isArray(state.remotePlayers) ? state.remotePlayers : []).forEach(p => {
           const pid = String(p.playerId || p.id || "").trim();
           const pname = String(p.name || "").trim();
-          if (!pid || pid === state.playerId) return;
+          if (!pid || pid === state.playerId || !hasSignedUp(pname)) return;
           if (pname && pname.toLowerCase() === String(state.profile.name || "").trim().toLowerCase() && !p.playerId) return;
           const lastSeenTs = p.lastSeenAt ? Date.parse(p.lastSeenAt) : 0;
           const isFresh = lastSeenTs ? (Date.now() - lastSeenTs) < 180000 : Boolean(p.online);
@@ -1109,6 +1115,7 @@
           syncHint.textContent = hasCloud
             ? `${entries.length} player${entries.length === 1 ? "" : "s"} in public leaderboard`
             : "";
+          if (!hasSignedUp(state.profile.name)) syncHint.textContent = "Set your name in Settings to join the leaderboard.";
         }
 
         // Restore Discipline & Habits widgets (up to 6) + Edit mode (rename, save, cancel, remove)
@@ -1499,7 +1506,7 @@
             last_seen: new Date().toISOString()
           }];
 
-          let pushRes = await fetch(`${endpoint}?on_conflict=player_id`, {
+          let pushRes = !hasSignedUp(state.profile.name) ? { ok: true } : await fetch(`${endpoint}?on_conflict=player_id`, {
             method: "POST",
             headers,
             body: JSON.stringify(payload)
@@ -1515,6 +1522,7 @@
 
           state.remotePlayers = (Array.isArray(rows) ? rows : [])
             .filter(r => {
+              if (!hasSignedUp(r.name)) return false;
               const rid = String(r.player_id || "").trim();
               if (rid) return rid !== state.playerId;
               return String(r.name || "").trim().toLowerCase() !== meName;
