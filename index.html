@@ -652,6 +652,17 @@
   <div class="toast" id="toast"></div>
   <div class="xp-burst" id="xpBurst">+10 XP</div>
 
+<div id="joinBox" hidden style="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.75);">
+    <div style="width:100%;max-width:340px;padding:22px;border-radius:14px;background:#111827;color:#f9fafb;border:1px solid #374151;">
+      <strong style="display:block;margin-bottom:6px;">Join the leaderboard</strong>
+      <div style="font-size:13px;margin-bottom:12px;">Your name will be visible to other players.</div>
+      <input id="joinName" maxlength="24" placeholder="Your name" aria-label="Your name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #4b5563;background:#0b1220;color:#f9fafb;cursor:text;" />
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" class="btn" id="joinGo">Join</button>
+        <button type="button" class="btn" id="joinSkip">Not now</button>
+      </div>
+    </div>
+  </div>
   <script>
     (function () {
       const STORAGE_KEY = "life_planner_2027_v9";
@@ -1104,7 +1115,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               
-              ${p.isMe ? "" : `<button type="button" class="habit-del-btn" data-remove-player="${esc(p.id)}" title="Remove player">×</button>`}
+              
             </div>
           </div>`).join("");
 
@@ -1801,6 +1812,24 @@
         saveState();
         renderAll();
       });
+
+      // First visit: ask for a name, then add the player to the leaderboard
+      const joinBox = document.getElementById("joinBox");
+      const joinName = document.getElementById("joinName");
+      function joinBoard() {
+        if (!hasSignedUp(joinName.value)) { joinName.focus(); return; }
+        state.profile.name = joinName.value.trim();
+        joinBox.hidden = true;
+        joinBox.style.display = "none";
+        saveState();
+        renderAll();
+        syncMultiplayerBoard(false);
+      }
+      document.getElementById("joinGo").addEventListener("click", joinBoard);
+      joinName.addEventListener("keydown", e => { if (e.key === "Enter") joinBoard(); });
+      document.getElementById("joinSkip").addEventListener("click", () => { joinBox.hidden = true; joinBox.style.display = "none"; });
+      if (hasSignedUp(state.profile.name)) joinBox.style.display = "none";
+      else joinBox.hidden = false;
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
