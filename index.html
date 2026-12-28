@@ -1178,7 +1178,7 @@
           <div class="list-item">
             <div style="min-width:0;">
               <div class="list-left" style="flex-wrap:wrap;gap:6px;">
-                <strong>${medals[idx] || `#${idx + 1}`} ${esc(p.name)}</strong>
+                <strong>${medals[idx] || `#${idx + 1}`} ${p.isMe ? esc(p.name) : `<span data-nudge="${esc(p.name)}" role="button" title="Tap to nudge" style="cursor:pointer;">${esc(p.name)} 👊</span>`}</strong>
                 <span class="presence-wrap">
                   <span class="presence-dot ${p.online ? "online" : "offline"}"></span>
                   <span>${p.online ? "online" : "offline"}</span>
@@ -2145,6 +2145,116 @@
         if (tab === "multiplayer") { renderRewards(); countUp(document.getElementById("mpMyXp")); }
         if (tab === "studies") countUp(document.getElementById("historyTotal"));
       });
+
+      // Pomodoro: 25 minutes of study, a chime, a 5 minute break, then study again
+      const pomo = { on: false, mark: 0, breakEnd: 0 };
+      const POMO_MS = 25 * 60000, BREAK_MS = 5 * 60000;
+      function chime() {
+        if (!audioCtx) return;
+        audioCtx.resume();
+        [660, 880, 1320].forEach((hz, i) => {
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), at = audioCtx.currentTime + i * 0.25;
+          osc.frequency.value = hz;
+          gain.gain.setValueAtTime(0.25, at);
+          gain.gain.exponentialRampToValueAtTime(0.001, at + 0.8);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(at);
+          osc.stop(at + 0.8);
+        });
+      }
+      const pomoBtn = document.createElement("button");
+      pomoBtn.type = "button";
+      pomoBtn.className = "btn";
+      pomoBtn.id = "pomoBtn";
+      pomoBtn.textContent = "🍅 Pomodoro: off";
+      document.getElementById("meterControls").append(pomoBtn);
+      pomoBtn.addEventListener("click", () => {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+        pomo.on = !pomo.on;
+        pomo.mark = getElapsedMs();
+        pomo.breakEnd = 0;
+        tickPomodoro();
+      });
+      function tickPomodoro() {
+        const s = state.activeSession;
+        const clock = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
+        if (!pomo.on) { pomoBtn.textContent = "🍅 Pomodoro: off"; return; }
+        if (!s) { pomo.mark = 0; pomo.breakEnd = 0; pomoBtn.textContent = "🍅 Pomodoro: press Start"; return; }
+        if (pomo.breakEnd) {
+          if (!s.paused) { pomo.breakEnd = 0; pomo.mark = getElapsedMs(); } // resumed early
+          else if (Date.now() >= pomo.breakEnd) {
+            pomo.breakEnd = 0;
+            pomo.mark = getElapsedMs();
+            chime();
+            showToast("Break over. Lock in!");
+            document.getElementById("startSessionBtn").click();
+          } else { pomoBtn.textContent = `☕ Break ${clock(pomo.breakEnd - Date.now())}`; return; }
+        }
+        const left = pomo.mark + POMO_MS - getElapsedMs();
+        if (left <= 0 && !s.paused) {
+          document.getElementById("pauseSessionBtn").click();
+          // a sleeping tab can be late: do not count time past the 25 minutes
+          s.accumulatedMs = Math.min(s.accumulatedMs, pomo.mark + POMO_MS);
+          pomo.breakEnd = Date.now() + BREAK_MS;
+          saveState();
+          updateTimerUI();
+          chime();
+          showToast("25 minutes done. Take 5!");
+          return;
+        }
+        pomoBtn.textContent = `🍅 ${clock(left)} left`;
+      }
+      setInterval(tickPomodoro, 500);
+
+      // Friend nudges, stored in the Supabase "nudges" table
+      function nudgeRequest(query, options = {}) {
+        const key = PUBLIC_LEADERBOARD_CONFIG.anonKey;
+        return fetch(`${PUBLIC_LEADERBOARD_CONFIG.url}/rest/v1/nudges${query}`, {
+          headers: { apikey: key, ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }), "Content-Type": "application/json" },
+          ...options
+        });
+      }
+      const nudgedAt = {};
+      document.addEventListener("click", async e => {
+        const el = e.target.closest("[data-nudge]");
+        const friend = el?.dataset.nudge;
+        if (!friend || !hasSignedUp(state.profile.name)) return;
+        if (Date.now() - (nudgedAt[friend] || 0) < 60000) { showToast("Wait a minute before nudging again"); return; }
+        nudgedAt[friend] = Date.now();
+        try {
+          const res = await nudgeRequest("", { method: "POST", body: JSON.stringify({ from_name: state.profile.name.trim(), to_name: friend.trim().toLowerCase() }) });
+          if (!res.ok) throw new Error();
+          showToast(`Nudge sent to ${friend}`);
+        } catch {
+          nudgedAt[friend] = 0;
+          showToast("Nudge failed: check the nudges table");
+        }
+      });
+      async function checkNudges() {
+        if (!hasSignedUp(state.profile.name)) return;
+        try {
+          const to = encodeURIComponent(state.profile.name.trim().toLowerCase());
+          const since = encodeURIComponent(new Date(Date.now() - 86400000).toISOString());
+          const res = await nudgeRequest(`?select=id,from_name&to_name=eq.${to}&id=gt.${Number(state.lastNudgeId) || 0}&created_at=gt.${since}&order=id.asc`);
+          if (!res.ok) return;
+          const rows = await res.json();
+          if (!rows.length || rows[rows.length - 1].id <= (state.lastNudgeId || 0)) return;
+          state.lastNudgeId = rows[rows.length - 1].id;
+          saveState();
+          const from = [...new Set(rows.map(r => r.from_name))].join(", ");
+          const banner = document.createElement("div");
+          banner.className = "level-banner";
+          banner.setAttribute("role", "status");
+          banner.style.whiteSpace = "normal";
+          banner.textContent = `👊 ${from}: lock in!`;
+          document.body.append(banner);
+          setTimeout(() => banner.remove(), 4000);
+          chime();
+        } catch {}
+      }
+      checkNudges();
+      setInterval(checkNudges, 15000);
 
       if (rolloverDay()) renderAll();
       setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
