@@ -768,6 +768,10 @@
         return n !== "" && n !== "champ";
       }
 
+      function getMyStudySec() {
+        return Math.floor(state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + getElapsedMs() / 1000);
+      }
+
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
         return Math.max(0, Math.floor(totalSec / 60) + (Number(state.bonusXp) || 0));
@@ -1084,6 +1088,7 @@
           habitsTotal: state.habits.length,
           streak: bestStreakVal,
           isMe: true,
+          studySec: getMyStudySec(),
           online: isOnline,
           lastSeen: isOnline ? "online" : `last seen ${tKey}`
         };
@@ -1106,6 +1111,7 @@
             streak: Number(p.streak ?? 0),
             isMe: false,
             lastSeenAt: p.lastSeenAt,
+            studySec: p.studySec,
             online: isFresh,
             lastSeen: isFresh ? "online" : (p.lastSeenAt ? `offline · last seen ${new Date(p.lastSeenAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "offline")
           };
@@ -1138,7 +1144,7 @@
                   <span>${p.online ? "online" : "offline"}</span>
                 </span>
               </div>
-              <div class="meta" style="margin-top:3px;">XP: ${p.xp} · Level: ${getLevelInfo(p.xp).level} · Last seen: ${p.isMe || p.online ? "now" : p.lastSeenAt ? new Date(p.lastSeenAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "unknown"}</div>
+              <div class="meta" style="margin-top:3px;">XP: ${p.xp} · Level: ${getLevelInfo(p.xp).level} · Studied: ${fmtHM(p.studySec)} · Last seen: ${p.isMe || p.online ? "now" : p.lastSeenAt ? new Date(p.lastSeenAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "unknown"}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               
@@ -1551,7 +1557,7 @@
             return res;
           };
           const clean = v => String(v || "").trim().toLowerCase();
-          const getRows = async () => (await request("?select=id,username,xp,level,last_seen&order=xp.desc&limit=200")).json();
+          const getRows = async () => (await request("?select=*&order=xp.desc&limit=200")).json();
 
           let rows = await getRows();
           const myName = String(state.profile.name || "").trim();
@@ -1570,7 +1576,11 @@
             }
             state.bonusXp = (Number(state.bonusXp) || 0) + target - local;
             const xp = getMyTotalXp();
-            const body = JSON.stringify({ username: myName, xp, level: getLevelInfo(xp).level, last_seen: new Date().toISOString() });
+            const record = { username: myName, xp, level: getLevelInfo(xp).level, last_seen: new Date().toISOString() };
+            if (rows.length && "study_sec" in rows[0]) {
+              record.study_sec = Math.max(getMyStudySec(), ...mine.map(r => Number(r.study_sec) || 0));
+            }
+            const body = JSON.stringify(record);
             if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
             else await request("", { method: "POST", body });
             state.syncedXp = xp;
@@ -1589,6 +1599,7 @@
             playerId: `lb_${r.id}`,
             name: r.username,
             xp: Number(r.xp || 0),
+            studySec: Number(r.study_sec || 0),
             online: r.last_seen ? Date.now() - Date.parse(r.last_seen) < 180000 : false,
             lastSeenAt: r.last_seen || ""
           }));
