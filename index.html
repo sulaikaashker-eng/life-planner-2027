@@ -1063,7 +1063,7 @@
             streak: Number(p.streak ?? 0),
             isMe: false,
             online: isFresh,
-            lastSeen: isFresh ? "online" : (p.lastSeen || (p.lastSeenAt ? `last seen ${String(p.lastSeenAt).slice(0, 10)}` : "offline"))
+            lastSeen: isFresh ? "online" : (p.lastSeenAt ? `offline · last seen ${new Date(p.lastSeenAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "offline")
           };
           const existing = dedupedFriends.get(pid);
           if (!existing || candidate.xp >= existing.xp) {
