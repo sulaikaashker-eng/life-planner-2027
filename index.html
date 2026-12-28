@@ -358,6 +358,22 @@
     @media (max-width: 980px) {
       .grid-4, .grid-3, .grid-2, .dash-split, .habits-grid-2x2 { grid-template-columns: 1fr; }
     }
+    /* Studymeter effects: comet ring, ripples and a breathing glow while counting */
+    .studymeter-wrap::before, .studymeter-wrap::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; }
+    .studymeter-wrap::before {
+      background: conic-gradient(from 0deg, transparent 0 55%, var(--accent-2) 96%, #fff 100%);
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+    }
+    .studymeter-wrap::after { border: 2px solid var(--accent-2); }
+    .studymeter-wrap.running::before { opacity: 1; animation: meterSpin 2.4s linear infinite; }
+    .studymeter-wrap.running::after { animation: meterRipple 2s ease-out infinite; }
+    .studymeter-wrap.running .studymeter-center { animation: meterGlow 3s ease-in-out infinite; }
+    .studymeter-wrap.paused::before { opacity: .45; }
+    @keyframes meterSpin { to { transform: rotate(360deg); } }
+    @keyframes meterRipple { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.25); opacity: 0; } }
+    @keyframes meterGlow { 0%, 100% { box-shadow: 0 0 12px var(--accent-2); } 50% { box-shadow: 0 0 44px var(--accent-2); } }
+    @media (prefers-reduced-motion: reduce) { .studymeter-wrap::before, .studymeter-wrap::after, .studymeter-wrap .studymeter-center { animation: none !important; } }
   </style>
 </head>
 <body>
@@ -915,6 +931,10 @@
         const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
         const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
         const ss = String(totalSec % 60).padStart(2, "0");
+
+        const wrapEl = document.getElementById("meterWrap");
+        wrapEl?.classList.toggle("running", running && !paused);
+        wrapEl?.classList.toggle("paused", paused);
 
         const liveTimerEl = document.getElementById("liveTimer");
         if (liveTimerEl) liveTimerEl.innerHTML = `${hh}:${mm}:${ss}<span class="studymeter-ms">.${cs}</span>`;
