@@ -1519,7 +1519,10 @@
           if (hasSignedUp(myName)) {
             const mine = rows.filter(r => clean(r.username) === clean(myName));
             // Never lower a saved score, so a fresh device cannot wipe it
-            const xp = Math.max(getMyTotalXp(), ...mine.map(r => Number(r.xp) || 0));
+            const saved = Math.max(0, ...mine.map(r => Number(r.xp) || 0));
+            // A higher saved score (another device, or edited in Supabase) is brought into this page
+            if (saved > getMyTotalXp()) state.bonusXp = (Number(state.bonusXp) || 0) + saved - getMyTotalXp();
+            const xp = getMyTotalXp();
             const body = JSON.stringify({ username: myName, xp, level: getLevelInfo(xp).level, last_seen: new Date().toISOString() });
             if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
             else await request("", { method: "POST", body });
@@ -1831,6 +1834,16 @@
       document.getElementById("joinSkip").addEventListener("click", () => { joinBox.hidden = true; joinBox.style.display = "none"; });
       if (hasSignedUp(state.profile.name)) joinBox.style.display = "none";
       else joinBox.hidden = false;
+
+      // Upload soon after XP changes, without waiting for the 30-second sync
+      let lastSentXp = getMyTotalXp();
+      setInterval(() => {
+        const xp = getMyTotalXp();
+        if (xp !== lastSentXp && !syncMultiplayerBoard.busy) {
+          lastSentXp = xp;
+          syncMultiplayerBoard(true);
+        }
+      }, 3000);
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
