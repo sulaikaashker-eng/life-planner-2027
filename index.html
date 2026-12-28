@@ -2146,9 +2146,7 @@
         if (tab === "studies") countUp(document.getElementById("historyTotal"));
       });
 
-      // Pomodoro: 25 minutes of study, a chime, a 5 minute break, then study again
-      const pomo = { on: false, mark: 0, breakEnd: 0 };
-      const POMO_MS = 25 * 60000, BREAK_MS = 5 * 60000;
+      // Sound for incoming nudges
       function chime() {
         if (!audioCtx) return;
         audioCtx.resume();
@@ -2162,51 +2160,6 @@
           osc.stop(at + 0.8);
         });
       }
-      const pomoBtn = document.createElement("button");
-      pomoBtn.type = "button";
-      pomoBtn.className = "btn";
-      pomoBtn.id = "pomoBtn";
-      pomoBtn.textContent = "🍅 Pomodoro: off";
-      document.getElementById("meterControls").append(pomoBtn);
-      pomoBtn.addEventListener("click", () => {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        audioCtx.resume();
-        pomo.on = !pomo.on;
-        pomo.mark = getElapsedMs();
-        pomo.breakEnd = 0;
-        tickPomodoro();
-      });
-      function tickPomodoro() {
-        const s = state.activeSession;
-        const clock = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
-        if (!pomo.on) { pomoBtn.textContent = "🍅 Pomodoro: off"; return; }
-        if (!s) { pomo.mark = 0; pomo.breakEnd = 0; pomoBtn.textContent = "🍅 Pomodoro: press Start"; return; }
-        if (pomo.breakEnd) {
-          if (!s.paused) { pomo.breakEnd = 0; pomo.mark = getElapsedMs(); } // resumed early
-          else if (Date.now() >= pomo.breakEnd) {
-            pomo.breakEnd = 0;
-            pomo.mark = getElapsedMs();
-            chime();
-            showToast("Break over. Lock in!");
-            document.getElementById("startSessionBtn").click();
-          } else { pomoBtn.textContent = `☕ Break ${clock(pomo.breakEnd - Date.now())}`; return; }
-        }
-        const left = pomo.mark + POMO_MS - getElapsedMs();
-        if (left <= 0 && !s.paused) {
-          document.getElementById("pauseSessionBtn").click();
-          // a sleeping tab can be late: do not count time past the 25 minutes
-          s.accumulatedMs = Math.min(s.accumulatedMs, pomo.mark + POMO_MS);
-          pomo.breakEnd = Date.now() + BREAK_MS;
-          saveState();
-          updateTimerUI();
-          chime();
-          showToast("25 minutes done. Take 5!");
-          return;
-        }
-        pomoBtn.textContent = `🍅 ${clock(left)} left`;
-      }
-      setInterval(tickPomodoro, 500);
-
       // Friend nudges, stored in the Supabase "nudges" table
       function nudgeRequest(query, options = {}) {
         const key = PUBLIC_LEADERBOARD_CONFIG.anonKey;
