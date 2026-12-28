@@ -771,7 +771,7 @@
 
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
-        return Math.floor(totalSec / 60) + Math.max(0, Number(state.bonusXp) || 0);
+        return Math.max(0, Math.floor(totalSec / 60) + (Number(state.bonusXp) || 0));
       }
 
       function getLevelInfo(totalXp) {
@@ -1519,13 +1519,22 @@
           if (hasSignedUp(myName)) {
             const mine = rows.filter(r => clean(r.username) === clean(myName));
             // Never lower a saved score, so a fresh device cannot wipe it
-            const saved = Math.max(0, ...mine.map(r => Number(r.xp) || 0));
-            // A higher saved score (another device, or edited in Supabase) is brought into this page
-            if (saved > getMyTotalXp()) state.bonusXp = (Number(state.bonusXp) || 0) + saved - getMyTotalXp();
+            const saved = mine.length ? Number(mine[0].xp) || 0 : 0;
+            const local = getMyTotalXp();
+            let target = local;
+            if (mine.length && state.syncedName === clean(myName)) {
+              // Changed in Supabase since this page last saved: keep that edit, plus XP earned since
+              if (saved !== state.syncedXp) target = Math.max(0, saved + local - state.syncedXp);
+            } else if (saved > local) {
+              target = saved; // first sync on this device: do not wipe an existing score
+            }
+            state.bonusXp = (Number(state.bonusXp) || 0) + target - local;
             const xp = getMyTotalXp();
             const body = JSON.stringify({ username: myName, xp, level: getLevelInfo(xp).level, last_seen: new Date().toISOString() });
             if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
             else await request("", { method: "POST", body });
+            state.syncedXp = xp;
+            state.syncedName = clean(myName);
             rows = await getRows();
           }
 
