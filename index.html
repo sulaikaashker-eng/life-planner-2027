@@ -552,7 +552,7 @@
         </div>
 
                 <div class="grid-2">
-          <div class="card glass"><div class="section-head"><div class="section-title">Study History — Daily Records</div></div><div id="historyDaily"></div></div>
+          <div class="card glass"><div class="section-head"><div class="section-title">Study History — Daily Records</div><span class="badge" id="historyTotal">Total 0h 00m 00s</span></div><div id="historyDaily"></div></div>
           <div class="card glass">
             <div class="section-head"><div class="section-title">Weekly Totals &amp; Monthly Avg / Day</div></div>
             <div id="historyWeekly"></div>
@@ -979,6 +979,9 @@
         if (!dailyEl || !weeklyEl || !monthlyEl) return;
 
         const sessions = Array.isArray(state.studySessions) ? state.studySessions : [];
+        const total = Math.floor(sessions.reduce((a, s) => a + (Number(s.durationSec) || 0), 0));
+        const two = n => String(n).padStart(2, "0");
+        document.getElementById("historyTotal").textContent = `Total ${Math.floor(total / 3600)}h ${two(Math.floor(total % 3600 / 60))}m ${two(total % 60)}s`;
         if (!sessions.length) {
           dailyEl.innerHTML = `<div class="empty-box">No study history logged yet.</div>`;
           weeklyEl.innerHTML = `<div class="empty-box">No weekly totals yet.</div>`;
@@ -1685,6 +1688,11 @@
           try {
             const parsed = JSON.parse(String(reader.result || "{}"));
             const base = defaultState();
+            const sessionKey = x => x.id || JSON.stringify(x);
+            const imported = Array.isArray(parsed.studySessions) ? parsed.studySessions : [];
+            const have = new Set(state.studySessions.map(sessionKey));
+            parsed.studySessions = state.studySessions.concat(imported.filter(x => !have.has(sessionKey(x))))
+              .sort((a, b) => String(b.date).localeCompare(String(a.date)));
             state = Object.assign({}, base, parsed, {
               profile: Object.assign({}, base.profile, parsed.profile || {}),
               workoutDone: Object.assign({}, base.workoutDone, parsed.workoutDone || {}),
@@ -1702,8 +1710,6 @@
       });
 
       document.getElementById("resetRecordsBtn")?.addEventListener("click", () => {
-        state.studySessions = [];
-        state.activeSession = null;
         state.bodyLogs = [];
         state.top3 = [];
         state.bonusXp = 0;
@@ -1714,7 +1720,8 @@
       });
 
       document.getElementById("resetAllBtn")?.addEventListener("click", () => {
-        state = defaultState();
+        const { studySessions, activeSession } = state;
+        state = Object.assign(defaultState(), { studySessions, activeSession });
         saveState();
         renderAll();
         showToast("Factory reset complete");
