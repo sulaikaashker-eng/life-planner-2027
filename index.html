@@ -374,6 +374,21 @@
     @keyframes meterRipple { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.25); opacity: 0; } }
     @keyframes meterGlow { 0%, 100% { box-shadow: 0 0 12px var(--accent-2); } 50% { box-shadow: 0 0 44px var(--accent-2); } }
     @media (prefers-reduced-motion: reduce) { .studymeter-wrap::before, .studymeter-wrap::after, .studymeter-wrap .studymeter-center { animation: none !important; } }
+    .confetti { position: fixed; top: -12px; width: 8px; height: 14px; z-index: 2147483001; pointer-events: none; animation: confettiFall linear forwards; }
+    @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); } }
+    .level-banner { position: fixed; left: 50%; top: 35%; transform: translate(-50%, -50%); z-index: 2147483002; pointer-events: none; white-space: nowrap; padding: 18px 30px; border-radius: 16px; font-size: 24px; font-weight: 800; color: #111; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 0 50px #f59e0b; animation: bannerPop .5s ease-out; }
+    @keyframes bannerPop { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } }
+    .xp-float { position: fixed; right: 24px; bottom: 90px; z-index: 2147483000; pointer-events: none; font-size: 22px; font-weight: 800; color: #34d399; text-shadow: 0 2px 8px #000; animation: xpUp 1.6s ease-out forwards; }
+    @keyframes xpUp { to { transform: translateY(-90px); opacity: 0; } }
+    .flame { display: inline-block; margin-left: 6px; transform-origin: bottom; animation: flicker .9s ease-in-out infinite alternate; }
+    @keyframes flicker { to { transform: scale(1.12) rotate(4deg); } }
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 6px 0 16px; }
+    .podium-col { flex: 1; max-width: 140px; min-width: 0; text-align: center; font-size: 12px; overflow-wrap: anywhere; }
+    .avatar { width: 46px; height: 46px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff; }
+    .stand { margin-top: 6px; border-radius: 10px 10px 0 0; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #111; }
+    .badge-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .badge-grid .badge.locked { opacity: .35; }
+    @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .flame, .level-banner, .xp-float { animation: none; } }
   </style>
 </head>
 <body>
@@ -1147,6 +1162,8 @@
 
         const entries = [myEntry, ...friends].sort((a, b) => b.xp - a.xp);
         const myRank = Math.max(1, entries.findIndex(e => e.isMe) + 1);
+        renderPodium(entries);
+        renderRewards();
 
         document.getElementById("mpMyLevel").textContent = `Level ${lv.level}`;
         document.getElementById("mpMyXp").textContent = `${myXp} XP`;
@@ -1417,6 +1434,87 @@
           }
         });
         return buffer;
+      }
+
+      // Ranks, podium, badges and celebrations
+      function rankName(level) {
+        return ["Rookie", "Starter", "Grinder", "Achiever", "Elite", "Legend"][Math.min(level, 6) - 1];
+      }
+
+      function renderPodium(entries) {
+        const list = document.getElementById("mpLeaderboard");
+        if (!list) return;
+        let box = document.getElementById("podium");
+        if (!box) { box = document.createElement("div"); box.id = "podium"; box.className = "podium"; list.before(box); }
+        const stands = [[1, 58, "#cbd5e1"], [0, 82, "#fbbf24"], [2, 42, "#d97745"]]; // silver, gold, bronze
+        box.innerHTML = stands.map(([i, height, colour]) => {
+          const p = entries[i];
+          if (!p) return "";
+          const name = String(p.name || "?");
+          const plain = name.replace(/\s*\(You\)$/, "");
+          const initials = plain.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+          const hue = [...name].reduce((n, c) => n + c.charCodeAt(0) * 17, 0) % 360;
+          return `<div class="podium-col"><div class="avatar" style="background:hsl(${hue},60%,45%);">${esc(initials)}</div>
+            <div><strong>${esc(name)}</strong></div><div>${rankName(getLevelInfo(p.xp).level)} · ${p.xp} XP</div>
+            <div class="stand" style="height:${height}px;background:${colour};">${i + 1}</div></div>`;
+        }).join("");
+      }
+
+      function renderRewards() {
+        const view = document.getElementById("view-multiplayer");
+        if (!view) return;
+        let card = document.getElementById("rewardsCard");
+        if (!card) { card = document.createElement("div"); card.id = "rewardsCard"; card.className = "card glass"; view.append(card); }
+        const level = getLevelInfo(getMyTotalXp()).level;
+        const hours = getMyStudySec() / 3600, streak = getStreak();
+        const badges = [
+          ...[1, 10, 50, 100].map(n => [`📚 ${n} ${n === 1 ? "hour" : "hours"} studied`, hours >= n]),
+          ...[3, 7, 30].map(n => [`🔥 ${n} day streak`, streak >= n]),
+          ...[3, 5].map(n => [`⭐ Level ${n}`, level >= n])
+        ];
+        card.innerHTML = `<div class="section-title">Rank: ${rankName(level)}</div><div class="badge-grid">${badges.map(([text, got]) =>
+          `<span class="badge ${got ? "" : "locked"}">${got ? "" : "🔒 "}${text}</span>`).join("")}</div>`;
+      }
+
+      function getStreak() {
+        return Math.max(0, ...state.habits.map(h => h.streak || 0));
+      }
+
+      function renderFlame() {
+        const num = document.getElementById("kpiStreak");
+        if (!num) return;
+        let flame = document.getElementById("streakFlame");
+        if (!flame) { flame = document.createElement("span"); flame.id = "streakFlame"; flame.className = "flame"; flame.setAttribute("aria-hidden", "true"); flame.textContent = "🔥"; num.after(flame); }
+        const d = getStreak();
+        flame.style.fontSize = d >= 30 ? "36px" : d >= 7 ? "30px" : d >= 3 ? "24px" : "18px";
+        flame.style.filter = d === 0 ? "grayscale(1) opacity(.4)" : d >= 30 ? "hue-rotate(180deg) drop-shadow(0 0 10px #f97316)" : d >= 7 ? "hue-rotate(-30deg) drop-shadow(0 0 10px #ef4444)" : d >= 3 ? "drop-shadow(0 0 8px #f59e0b)" : "none";
+      }
+
+      function celebrate(level) {
+        const banner = document.createElement("div");
+        banner.className = "level-banner";
+        banner.setAttribute("role", "status");
+        banner.textContent = `🎉 Level ${level} unlocked`;
+        document.body.append(banner);
+        setTimeout(() => banner.remove(), 3500);
+        for (let i = 0; i < 120; i++) {
+          const bit = document.createElement("i");
+          bit.className = "confetti";
+          bit.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * 0.6}s;`;
+          document.body.append(bit);
+          setTimeout(() => bit.remove(), 4800);
+        }
+      }
+
+      function countUp(el) {
+        if (!el) return;
+        const finalText = el.textContent, start = performance.now();
+        const step = now => {
+          const k = Math.min(1, (now - start) / 800);
+          el.textContent = k < 1 ? finalText.replace(/\d+/g, n => String(Math.round(n * k)).padStart(n.length, "0")) : finalText;
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
       }
 
       // Web Audio Soundscape
@@ -2023,6 +2121,30 @@
           syncMultiplayerBoard(true);
         }
       }, 3000);
+
+      let fxXp = getMyTotalXp();
+      function checkProgress() {
+        const xp = getMyTotalXp(), level = getLevelInfo(xp).level;
+        if (xp > fxXp) {
+          const tag = document.createElement("div");
+          tag.className = "xp-float";
+          tag.textContent = `+${xp - fxXp} XP`;
+          document.body.append(tag);
+          setTimeout(() => tag.remove(), 1700);
+        }
+        fxXp = xp;
+        if (!state.seenLevel) { state.seenLevel = level; saveState(); }
+        else if (level > state.seenLevel) { state.seenLevel = level; saveState(); celebrate(level); }
+        renderFlame();
+      }
+      checkProgress();
+      renderRewards();
+      setInterval(checkProgress, 500);
+      document.getElementById("nav").addEventListener("click", e => {
+        const tab = e.target.closest(".nav-btn")?.dataset.tab;
+        if (tab === "multiplayer") { renderRewards(); countUp(document.getElementById("mpMyXp")); }
+        if (tab === "studies") countUp(document.getElementById("historyTotal"));
+      });
 
       if (rolloverDay()) renderAll();
       setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
