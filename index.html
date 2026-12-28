@@ -659,7 +659,6 @@
       <input id="joinName" maxlength="24" placeholder="Your name" aria-label="Your name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #4b5563;background:#0b1220;color:#f9fafb;cursor:text;" />
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button type="button" class="btn" id="joinGo">Join</button>
-        <button type="button" class="btn" id="joinSkip">Not now</button>
       </div>
     </div>
   </div>
@@ -823,6 +822,33 @@
         el.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      // New day: untick daily items and carry or reset streaks. Returns true if anything was unticked.
+      function rolloverDay() {
+        const today = todayKey();
+        const last = state.dayKey; // missing the first time: treat existing ticks as yesterday's
+        if (last && today <= last) return false;
+        const gap = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : 1;
+        const weekOf = k => Math.floor((Date.parse(k) / 86400000 + 3) / 7); // weeks start Monday
+        let cleared = false;
+        state.habits.forEach(h => {
+          const hist = Array.isArray(h.history) ? h.history.slice(-7) : [0,0,0,0,0,0,0];
+          if (h.doneToday) { hist[hist.length - 1] = 1; cleared = true; }
+          if (!h.doneToday || gap > 1) h.streak = 0;
+          for (let i = 0; i < Math.min(gap, 7); i++) { hist.shift(); hist.push(0); }
+          h.history = hist;
+          h.doneToday = false;
+        });
+        const lists = ["am", "pm"];
+        if (!last || weekOf(today) !== weekOf(last)) lists.push("weekly");
+        lists.forEach(k => (state.glowRoutines[k] || []).forEach(item => {
+          if (item.done) cleared = true;
+          item.done = false;
+        }));
+        state.dayKey = today;
+        saveState();
+        return cleared;
       }
 
       function applyTheme() {
@@ -1671,6 +1697,8 @@
 
       document.addEventListener("change", e => {
         const t = e.target;
+        // Page left open past midnight: start the new day first
+        if ((t.dataset.habit || t.dataset.routine) && rolloverDay()) { renderAll(); return; }
         if (t.dataset.top3 !== undefined) {
           const item = state.top3[Number(t.dataset.top3)];
           item.done = t.checked;
@@ -1679,6 +1707,7 @@
           const h = state.habits.find(x => x.id === t.dataset.habit);
           if (h) {
             h.doneToday = t.checked;
+            if (Array.isArray(h.history) && h.history.length) h.history[h.history.length - 1] = t.checked ? 1 : 0;
             h.streak = Math.max(0, (h.streak || 0) + (t.checked ? 1 : -1));
             if (t.checked) awardXp(10);
           }
@@ -1840,7 +1869,6 @@
       }
       document.getElementById("joinGo").addEventListener("click", joinBoard);
       joinName.addEventListener("keydown", e => { if (e.key === "Enter") joinBoard(); });
-      document.getElementById("joinSkip").addEventListener("click", () => { joinBox.hidden = true; joinBox.style.display = "none"; });
       if (hasSignedUp(state.profile.name)) joinBox.style.display = "none";
       else joinBox.hidden = false;
 
@@ -1853,6 +1881,10 @@
           syncMultiplayerBoard(true);
         }
       }, 3000);
+
+      if (rolloverDay()) renderAll();
+      setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && rolloverDay()) renderAll(); });
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
