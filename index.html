@@ -436,6 +436,7 @@
         <button type="button" class="nav-btn" data-tab="glowup">Exercise &amp; Glow-Up</button>
         <button type="button" class="nav-btn" data-tab="studies">Studies (Phase 1 → 2)</button>
         <button type="button" class="nav-btn" data-tab="multiplayer">Multiplayer</button>
+        <button type="button" class="nav-btn" data-tab="rewards">Rewards</button>
         <button type="button" class="nav-btn" data-tab="settings">Settings &amp; Data</button>
       </nav>
 
@@ -645,6 +646,13 @@
       </section>
 
       <!-- SETTINGS -->
+      <section class="view" id="view-rewards">
+        <div class="card glass">
+          <div class="section-title">Wheel &amp; Stories</div>
+          <div id="rewardButtons" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"></div>
+        </div>
+      </section>
+
       <section class="view" id="view-settings">
         <div class="card glass" style="margin-bottom:14px;">
           <div class="section-title">Colours &amp; Theme</div>
@@ -2401,8 +2409,7 @@
       chestBtn.type = "button";
       chestBtn.className = "btn";
       chestBtn.id = "chestBtn";
-      chestBtn.style.margin = "0 0 14px";
-      document.getElementById("whyText").after(chestBtn);
+            document.getElementById("rewardButtons").append(chestBtn);
       const chestsWaiting = () => Math.max(0, Math.floor(getMyStudySec() / 3600) - state.chestsOpened);
       const PRIZES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
       let spinning = false, turns = 0;
@@ -2469,7 +2476,7 @@
 
       function extraCard(id) {
         let card = document.getElementById(id);
-        if (!card) { card = document.createElement("div"); card.id = id; card.className = "card glass"; card.style.marginTop = "14px"; document.getElementById("view-multiplayer").append(card); }
+        if (!card) { card = document.createElement("div"); card.id = id; card.className = "card glass"; card.style.marginTop = "14px"; document.getElementById(id === "rewardsCard" ? "view-rewards" : "view-multiplayer").append(card); }
         return card;
       }
 
@@ -2575,7 +2582,7 @@
       [["🎬 Month story", () => playStory(new Date().toLocaleDateString([], { month: "long" }), todayKey().slice(0, 7))],
        ["🎞️ Year story", () => playStory(String(new Date().getFullYear()), todayKey().slice(0, 4))]].forEach(([label, run]) => {
         const b = document.createElement("button");
-        b.type = "button"; b.className = "btn"; b.textContent = label; b.style.margin = "0 0 14px 8px";
+        b.type = "button"; b.className = "btn"; b.textContent = label;
         document.getElementById("chestBtn").after(b);
         b.addEventListener("click", run);
       });
