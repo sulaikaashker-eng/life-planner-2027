@@ -931,7 +931,10 @@
           h.doneToday = false;
         });
         const lists = ["am", "pm"];
-        if (!last || weekOf(today) !== weekOf(last)) lists.push("weekly");
+        if (!last || weekOf(today) !== weekOf(last)) {
+          lists.push("weekly");
+          Object.keys(state.workoutDone || {}).forEach(day => { state.workoutDone[day] = false; });
+        }
         lists.forEach(k => (state.glowRoutines[k] || []).forEach(item => {
           if (item.done) cleared = true;
           item.done = false;
@@ -1971,7 +1974,11 @@
           }
         } else if (t.dataset.routine) {
           const item = (state.glowRoutines[t.dataset.routine] || []).find(x => x.id === t.dataset.routineId);
-          if (item) item.done = t.checked;
+          if (item) {
+            item.done = t.checked;
+            if (t.checked) { item.xpGiven = true; awardXp(15); }
+            else if (item.xpGiven) { item.xpGiven = false; state.bonusXp = (Number(state.bonusXp) || 0) - 15; }
+          }
         } else return;
         saveState();
         renderAll();
@@ -2121,7 +2128,13 @@
           showToast("Widget removed");
         } else if (b.dataset.phase) state.phase = b.dataset.phase;
         else if (b.dataset.workoutDay) state.selectedWorkoutDay = b.dataset.workoutDay;
-        else if (b.dataset.toggleWorkout) state.workoutDone[b.dataset.toggleWorkout] = !state.workoutDone[b.dataset.toggleWorkout];
+        else if (b.dataset.toggleWorkout) {
+          const day = b.dataset.toggleWorkout;
+          state.workoutDone[day] = !state.workoutDone[day];
+          state.workoutXp = state.workoutXp || {};
+          if (state.workoutDone[day]) { state.workoutXp[day] = true; awardXp(15); }
+          else if (state.workoutXp[day]) { state.workoutXp[day] = false; state.bonusXp = (Number(state.bonusXp) || 0) - 15; }
+        }
         else if (b.dataset.delTop3 !== undefined) state.top3.splice(Number(b.dataset.delTop3), 1);
         else if (b.dataset.delHabit) state.habits = state.habits.filter(x => x.id !== b.dataset.delHabit);
         else if (b.dataset.delScheme) state.schemes = state.schemes.filter(x => x.id !== b.dataset.delScheme);
