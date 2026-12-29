@@ -2454,21 +2454,15 @@
         const level = getLevelInfo(p.xp).level, hours = (p.studySec || 0) / 3600, streak = p.isMe ? getStreak() : p.streak || 0;
         const badges = [...[1, 10, 50, 100].filter(n => hours >= n).map(n => `📚 ${n}h`), ...[3, 7, 30].filter(n => streak >= n).map(n => `🔥 ${n}d`), ...[3, 5].filter(n => level >= n).map(n => `⭐ Level ${n}`)];
         popup(`<div class="avatar" style="background:hsl(${hueOf(name)},60%,45%);">${esc(name.slice(0, 2).toUpperCase())}</div><h3>${esc(name)}</h3>
-          <div class="meta">${p.isMe && state.title ? esc(state.title) : rankName(level)}</div>
+          <div class="meta">${rankName(level)}</div>
           <p>Level ${level} · ${p.xp} XP<br>${fmtHM(p.studySec || 0)} studied · 🔥 ${streak} day streak</p>
           <div class="badge-grid">${badges.map(b => `<span class="badge">${b}</span>`).join("") || "No badges yet"}</div>
           ${p.isMe ? "" : `<button type="button" class="btn primary" data-nudge="${esc(name)}">👊 Nudge</button>`}`);
       });
 
-      // Mystery chest: one for every new hour studied
-      const LOOT = [
-        ["title", "Night Owl"], ["title", "Deep Worker"], ["title", "Unstoppable"], ["title", "Scholar"],
-        ["confetti", "⭐"], ["confetti", "🔥"], ["confetti", "📚"], ["confetti", "💎"],
-        ["theme", "Aurora", "linear-gradient(160deg,#022c22,#0b1220,#312e81)"],
-        ["theme", "Sunset", "linear-gradient(160deg,#450a0a,#1e1b4b,#7c2d12)"],
-        ["theme", "Deep Sea", "linear-gradient(160deg,#082f49,#020617,#134e4a)"]
-      ];
+      // Spin wheel: one spin for every new hour studied, winning 10 to 100 XP
       if (!state.loot) { state.loot = []; state.chestsOpened = Math.floor(getMyStudySec() / 3600); saveState(); }
+      state.title = state.confetti = state.background = ""; // old chest rewards are gone
       const chestBtn = document.createElement("button");
       chestBtn.type = "button";
       chestBtn.className = "btn";
@@ -2476,43 +2470,48 @@
       chestBtn.style.margin = "0 0 14px 8px";
       document.getElementById("recapBtn").after(chestBtn);
       const chestsWaiting = () => Math.max(0, Math.floor(getMyStudySec() / 3600) - state.chestsOpened);
-      function applyTheme2() {
-        const item = LOOT.find(l => l[0] === "theme" && l[1] === state.background);
-        document.body.style.background = item && document.documentElement.dataset.theme !== "light" ? item[2] : "";
-      }
-      function showLoot(message) {
-        popup(`<h3>${message}</h3><div class="meta">Tap a reward to use it</div><div class="badge-grid">${state.loot.map(i =>
-          `<button type="button" class="btn" data-equip="${i}">${LOOT[i][0]}: ${LOOT[i][1]}</button>`).join("") || "Study for an hour to earn your first chest."}</div>`);
-      }
+      const PRIZES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+      let spinning = false, turns = 0;
       chestBtn.addEventListener("click", () => {
-        let message = "Your rewards";
-        const left = LOOT.map((_, i) => i).filter(i => !state.loot.includes(i));
-        if (chestsWaiting() && left.length) {
-          const won = left[Math.floor(Math.random() * left.length)];
-          state.loot.push(won);
-          state.chestsOpened++;
-          message = `🎁 You unlocked the ${LOOT[won][1]} ${LOOT[won][0]}!`;
-          saveState();
-        }
-        showLoot(message);
-      });
-      document.addEventListener("click", e => {
-        const i = e.target.closest("[data-equip]")?.dataset.equip;
-        if (i === undefined) return;
-        const [type, value] = LOOT[i];
-        const key = type === "theme" ? "background" : type;
-        state[key] = state[key] === value ? "" : value; // tap again to switch it off
-        saveState();
-        applyTheme2();
-        showToast(state[key] ? `Using ${value}` : `${value} switched off`);
+        const slices = PRIZES.map((_, i) => `hsl(${i * 36},70%,45%) ${i * 36}deg ${(i + 1) * 36}deg`).join(",");
+        popup(`<h3>Spin the wheel</h3><div class="meta" id="spinInfo"></div>
+          <div style="position:relative;width:260px;height:270px;">
+            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;font-size:24px;line-height:1;">▼</div>
+            <div id="wheel" style="position:absolute;top:10px;width:260px;height:260px;border-radius:50%;background:conic-gradient(${slices});">${PRIZES.map((xp, i) =>
+              `<span style="position:absolute;inset:0;transform:rotate(${i * 36 + 18}deg);padding-top:14px;text-align:center;font-weight:800;pointer-events:none;">${xp}</span>`).join("")}</div>
+          </div>
+          <button type="button" class="btn primary" id="spinBtn">Spin</button>`);
+        const spinBtn = document.getElementById("spinBtn"), wheel = document.getElementById("wheel"), info = document.getElementById("spinInfo");
+        const refresh = () => {
+          const n = chestsWaiting();
+          spinBtn.disabled = spinning || !n;
+          info.textContent = n ? `${n} spin${n === 1 ? "" : "s"} ready` : "Study for 1 more hour to earn a spin.";
+        };
+        refresh();
+        spinBtn.addEventListener("click", () => {
+          if (spinning || !chestsWaiting()) return;
+          spinning = true;
+          spinBtn.disabled = true;
+          const i = Math.floor(Math.random() * PRIZES.length);
+          wheel.style.transition = "transform 3s cubic-bezier(.15,.8,.2,1)";
+          wheel.style.transform = `rotate(${++turns * 1800 - (i * 36 + 18)}deg)`;
+          setTimeout(() => {
+            state.chestsOpened++;
+            state.bonusXp = (Number(state.bonusXp) || 0) + PRIZES[i];
+            spinning = false;
+            saveState();
+            renderAll();
+            refresh();
+            info.textContent = `You won ${PRIZES[i]} XP! 🎉 ${info.textContent}`;
+          }, 3100);
+        });
       });
 
       setInterval(() => {
         const n = chestsWaiting();
-        chestBtn.textContent = n ? `🎁 Open chest (${n})` : "🎁 Rewards";
+        chestBtn.textContent = n ? `🎡 Spin the wheel (${n})` : "🎡 Rewards";
         // The liquid rises to the top over an hour of study
         document.getElementById("meterWrap")?.style.setProperty("--fill", `${Math.round(88 - Math.min(1, getElapsedMs() / 3600000) * 80)}%`);
-        applyTheme2();
       }, 1000);
 
       // Offline mode
