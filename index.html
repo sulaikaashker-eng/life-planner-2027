@@ -406,6 +406,19 @@
     #popup { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.75); }
     .popup-card { width: min(360px, 100%); max-height: 90vh; overflow-y: auto; text-align: center; padding: 20px; border-radius: 16px; background: #111827; color: #f9fafb; border: 1px solid #374151; display: grid; gap: 10px; justify-items: center; }
     .popup-card .badge-grid { justify-content: center; }
+    .hp { height: 18px; margin: 10px 0; border-radius: 9px; background: rgba(148,163,184,.2); overflow: hidden; }
+    .hp i { display: block; height: 100%; background: linear-gradient(90deg,#ef4444,#f97316); transition: width .6s; }
+    #ghost { width: min(320px, 90%); margin: 10px auto; text-align: center; }
+    #ghost .track { position: relative; height: 26px; margin: 0 12px; border-bottom: 3px solid var(--accent-2); }
+    #ghost .track span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 18px; }
+    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 12px; margin-top: 12px; }
+    .trophy { text-align: center; font-size: 11px; opacity: .35; }
+    .trophy b { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 50%; font-size: 28px; background: #475569; box-shadow: inset -6px -8px 14px rgba(0,0,0,.5), 0 6px 0 #1e293b; }
+    .trophy.got { opacity: 1; }
+    .trophy.got b { background: radial-gradient(circle at 32% 28%, #fff7c2, #f59e0b 55%, #92400e); box-shadow: inset -6px -8px 14px rgba(0,0,0,.3), 0 6px 0 #78350f, 0 0 18px rgba(245,158,11,.6); }
+    .trophy.flash b { animation: trophyFlash .6s ease 4 alternate; }
+    @keyframes trophyFlash { to { transform: scale(1.3); filter: brightness(1.8); } }
+    .slide { animation: introIn .5s ease; }
   </style>
 </head>
 <body>
@@ -822,7 +835,7 @@
 
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
-        return Math.max(0, Math.floor(totalSec / 60) * 2 + (Number(state.bonusXp) || 0));
+        return Math.max(0, Math.floor(totalSec / 60) * 5 + (Number(state.bonusXp) || 0));
       }
 
       function getLevelInfo(totalXp) {
@@ -845,6 +858,13 @@
         const oldMin = Math.floor(state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) / 60);
         state.bonusXp = (Number(state.bonusXp) || 0) - oldMin;
         state.xp2 = true;
+        saveState();
+      }
+      // The rate is now 5 XP a minute. Saved sessions keep what they already earned
+      if (!state.xp5) {
+        const oldMin = Math.floor(state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) / 60);
+        state.bonusXp = (Number(state.bonusXp) || 0) - oldMin * 3;
+        state.xp5 = true;
         saveState();
       }
       function loadState() {
@@ -1486,21 +1506,7 @@
         }).join("");
       }
 
-      function renderRewards() {
-        const view = document.getElementById("view-multiplayer");
-        if (!view) return;
-        let card = document.getElementById("rewardsCard");
-        if (!card) { card = document.createElement("div"); card.id = "rewardsCard"; card.className = "card glass"; view.append(card); }
-        const level = getLevelInfo(getMyTotalXp()).level;
-        const hours = getMyStudySec() / 3600, streak = getStreak();
-        const badges = [
-          ...[1, 10, 50, 100].map(n => [`📚 ${n} ${n === 1 ? "hour" : "hours"} studied`, hours >= n]),
-          ...[3, 7, 30].map(n => [`🔥 ${n} day streak`, streak >= n]),
-          ...[3, 5].map(n => [`⭐ Level ${n}`, level >= n])
-        ];
-        card.innerHTML = `<div class="section-title">Rank: ${rankName(level)}</div><div class="badge-grid">${badges.map(([text, got]) =>
-          `<span class="badge ${got ? "" : "locked"}">${got ? "" : "🔒 "}${text}</span>`).join("")}</div>`;
-      }
+      function renderRewards() {} // replaced by the trophy shelf
 
       function getStreak() {
         return Math.max(0, ...state.habits.map(h => h.streak || 0));
@@ -1788,6 +1794,7 @@
               record.study_sec = Math.max(getMyStudySec(), ...mine.map(r => Number(r.study_sec) || 0));
             }
             if (rows.length && "streak" in rows[0]) record.streak = getStreak();
+            if (rows.length && "week_sec" in rows[0]) { record.week_sec = myWeekSec(); record.week_key = mondayKey(); }
             const body = JSON.stringify(record);
             if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
             else await request("", { method: "POST", body });
@@ -1808,6 +1815,8 @@
             name: r.username,
             xp: Number(r.xp || 0),
             studySec: Number(r.study_sec || 0),
+            weekSec: Number(r.week_sec || 0),
+            weekKey: r.week_key || "",
             streak: Number(r.streak || 0),
             online: r.last_seen ? Date.now() - Date.parse(r.last_seen) < 180000 : false,
             lastSeenAt: r.last_seen || ""
@@ -1927,7 +1936,7 @@
 
       document.getElementById("resetAllBtn")?.addEventListener("click", () => {
         const { studySessions, activeSession } = state;
-        state = Object.assign(defaultState(), { studySessions, activeSession, xp2: true });
+        state = Object.assign(defaultState(), { studySessions, activeSession, xp2: true, xp5: true });
         saveState();
         renderAll();
         showToast("Factory reset complete");
@@ -2405,9 +2414,13 @@
           const done = state.studySessions.find(s => !before.has(s.id));
           if (!done) return;
           const sec = Math.floor(done.durationSec);
+          const rate = comboRate(), bonus = Math.round(Math.floor(sec / 60) * (rate - 5));
+          state.bonusXp = (Number(state.bonusXp) || 0) + bonus;
+          saveState();
+          renderAll();
           popup(`<h3>${PRAISE[state.studySessions.length % PRAISE.length]} 🎉</h3><div class="meta">${esc(done.subject || "Study session")}</div>
             <div style="font-size:34px;font-weight:800;color:#34d399;">${Math.floor(sec / 3600)}h ${Math.floor(sec % 3600 / 60)}m ${sec % 60}s</div>
-            <div style="font-size:20px;font-weight:800;color:#a78bfa;">+${Math.floor(sec / 60) * 2} XP</div>`);
+            <div style="font-size:20px;font-weight:800;color:#a78bfa;">+${Math.floor(sec / 60) * 5 + bonus} XP</div><div class="meta">Combo: ${comboDays()} day(s), ${rate} XP a minute</div>`);
           renderMastery();
         }, 0);
       }, true);
@@ -2433,6 +2446,7 @@
       }
       renderMastery();
       setInterval(renderMastery, 3000); // follows phase and subject changes
+
 
       // ---- Profile card, mystery chest, liquid timer ----
       const plainName = n => String(n || "").replace(/\s*\(You\)$/, "");
@@ -2532,6 +2546,123 @@
 
       setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden && rolloverDay()) renderAll(); });
+
+      function extraCard(id) {
+        let card = document.getElementById(id);
+        if (!card) { card = document.createElement("div"); card.id = id; card.className = "card glass"; card.style.marginTop = "14px"; document.getElementById("view-multiplayer").append(card); }
+        return card;
+      }
+
+      // ---- Boss, combo, ghost, trophies, secret badges, accent colour, stories ----
+      const allSec = list => list.reduce((a, s) => a + (s.durationSec || 0), 0);
+      const mondayKey = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayKey(d); };
+      const myWeekSec = () => Math.floor(allSec(state.studySessions.filter(s => s.date >= mondayKey())) + getElapsedMs() / 1000);
+      function dayRun(dates) { // longest run of consecutive dates
+        let best = 0, run = 0, prev;
+        [...new Set(dates)].sort().forEach(d => { run = prev && Date.parse(d) - Date.parse(prev) === 86400000 ? run + 1 : 1; prev = d; best = Math.max(best, run); });
+        return best;
+      }
+
+      // Combo: 5 XP a minute, plus 0.1 for each extra day in a row, up to 5.5
+      function comboDays() {
+        const dates = new Set(state.studySessions.map(s => s.date)), d = new Date();
+        if (!dates.has(todayKey(d))) d.setDate(d.getDate() - 1);
+        let n = 0;
+        while (dates.has(todayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+        return n;
+      }
+      const comboRate = () => (50 + Math.max(0, Math.min(5, comboDays() - 1))) / 10;
+
+      // Weekly boss: 20 hours of health, shared by everyone on the leaderboard
+      const BOSS_MIN = 1200;
+      function renderBoss() {
+        const others = (state.remotePlayers || []).filter(p => p.weekKey === mondayKey());
+        const damage = Math.floor((myWeekSec() + others.reduce((a, p) => a + (p.weekSec || 0), 0)) / 60);
+        const left = Math.max(0, BOSS_MIN - damage);
+        extraCard("boss").innerHTML = `<div class="section-title">${left ? "👹" : "🏆"} Weekly Boss</div>
+          <div class="hp"><i style="width:${left / BOSS_MIN * 100}%"></i></div>
+          <div class="meta">${left ? `${left} / ${BOSS_MIN} HP. Each study minute does 1 damage. Beat it before Monday!` : "Boss defeated this week!"}</div>`;
+      }
+
+      // Ghost race against your longest session
+      const ghost = document.createElement("div");
+      ghost.id = "ghost";
+      document.getElementById("meterControls").after(ghost);
+      function renderGhost() {
+        const best = Math.max(0, ...state.studySessions.map(s => s.durationSec || 0)), now = getElapsedMs() / 1000;
+        ghost.hidden = !state.activeSession || !best;
+        if (ghost.hidden) return;
+        const pct = Math.min(100, now / best * 100);
+        ghost.innerHTML = `<div class="track"><span style="left:${pct}%">🏃</span><span style="left:100%">👻</span></div>
+          <div class="meta">${now < best ? `${fmtHM(best - now)} to catch your best (${fmtHM(best)})` : "You passed your ghost. New record!"}</div>`;
+      }
+
+      // Trophy shelf, including two secret awards
+      function renderTrophies() {
+        const hours = getMyStudySec() / 3600, streak = getStreak(), level = getLevelInfo(getMyTotalXp()).level;
+        const times = state.studySessions.map(s => { const end = Number(String(s.id).split("_")[1]); return end ? [new Date(end - s.durationSec * 1000).getHours(), new Date(end).getHours()] : null; }).filter(Boolean);
+        const list = [
+          ...[1, 10, 50, 100].map(n => [`h${n}`, "📚", `${n}h studied`, hours >= n]),
+          ...[3, 7, 30].map(n => [`s${n}`, "🔥", `${n} day streak`, streak >= n]),
+          ...[3, 5].map(n => [`l${n}`, "⭐", `Level ${n}`, level >= n]),
+          ["owl", "🦉", "Night owl", times.some(t => t[1] < 4), true],
+          ["bird", "🐦", "Early bird", times.some(t => t[0] >= 4 && t[0] < 7), true]
+        ];
+        const first = !state.trophies;
+        state.trophies = state.trophies || [];
+        const fresh = list.filter(t => t[3] && !state.trophies.includes(t[0])).map(t => t[0]);
+        if (fresh.length) { state.trophies.push(...fresh); saveState(); if (!first) showToast("🏆 New trophy unlocked!"); }
+        const html = `<div class="section-title">Trophy Shelf · ${rankName(level)}</div><div class="shelf">${list.map(([id, icon, name, got, secret]) =>
+          `<div class="trophy ${got ? "got" : ""} ${fresh.includes(id) && !first ? "flash" : ""}"><b>${got || !secret ? icon : "❓"}</b><span>${got || !secret ? name : "Secret"}</span></div>`).join("")}</div>`;
+        const card = extraCard("rewardsCard");
+        if (card.dataset.html !== html) { card.dataset.html = html; card.innerHTML = html; }
+      }
+
+      // Custom accent colour
+      const picker = document.createElement("input");
+      picker.type = "color";
+      picker.id = "accentPicker";
+      picker.title = "Pick any colour";
+      picker.setAttribute("aria-label", "Custom accent colour");
+      picker.style.cssText = "width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer;";
+      picker.value = state.accentColor || "#06b6d4";
+      document.querySelector("[data-accent-key]").before(picker);
+      function applyAccent() {
+        ["--accent", "--accent-2", "--cyan"].forEach(v => state.accentColor ? document.documentElement.style.setProperty(v, state.accentColor) : document.documentElement.style.removeProperty(v));
+      }
+      picker.addEventListener("input", () => { state.accentColor = picker.value; saveState(); applyAccent(); });
+      document.addEventListener("click", e => {
+        if (e.target.closest("[data-accent-key]")) { state.accentColor = ""; saveState(); applyAccent(); }
+      });
+      applyAccent();
+
+      // Monthly and yearly story slideshows
+      function playStory(label, prefix) {
+        const list = state.studySessions.filter(s => String(s.date).startsWith(prefix));
+        const subjects = {};
+        list.forEach(s => subjects[s.subject || "Study"] = (subjects[s.subject || "Study"] || 0) + s.durationSec);
+        const top = Object.entries(subjects).sort((a, b) => b[1] - a[1])[0];
+        const slides = list.length ? [["✨", `Your ${label}`], ["⏱️", `${fmtHM(allSec(list))} studied`], ["📚", `${list.length} session${list.length === 1 ? "" : "s"}`],
+          ["🏅", `Top subject: ${top[0]}`], ["🔥", `Longest streak: ${dayRun(list.map(s => s.date))} day(s)`], ["🚀", "Keep locking in!"]] : [["💤", `No study saved for ${label} yet`]];
+        let i = 0, timer;
+        const show = () => {
+          popup(`<div class="slide"><div style="font-size:70px;">${slides[i][0]}</div><h3>${esc(slides[i][1])}</h3><div class="meta">${i + 1} / ${slides.length}</div></div>`);
+          const box = document.getElementById("popup");
+          timer = setTimeout(() => { if (box.isConnected && i < slides.length - 1) { i++; box.remove(); show(); } }, 2500);
+        };
+        show();
+      }
+      [["🎬 Month story", () => playStory(new Date().toLocaleDateString([], { month: "long" }), todayKey().slice(0, 7))],
+       ["🎞️ Year story", () => playStory(String(new Date().getFullYear()), todayKey().slice(0, 4))]].forEach(([label, run]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn"; b.textContent = label; b.style.margin = "0 0 14px 8px";
+        document.getElementById("chestBtn").after(b);
+        b.addEventListener("click", run);
+      });
+
+      renderBoss();
+      renderTrophies();
+      setInterval(() => { renderGhost(); renderTrophies(); renderBoss(); }, 1000);
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
