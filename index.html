@@ -807,7 +807,7 @@
 
       function getMyTotalXp() {
         const totalSec = state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) + Math.floor(getElapsedMs() / 1000);
-        return Math.max(0, Math.floor(totalSec / 60) + (Number(state.bonusXp) || 0));
+        return Math.max(0, Math.floor(totalSec / 60) * 2 + (Number(state.bonusXp) || 0));
       }
 
       function getLevelInfo(totalXp) {
@@ -825,6 +825,13 @@
       }
 
       let state = loadState();
+      // Study time earns 2 XP a minute. Sessions saved before this change keep 1 XP a minute
+      if (!state.xp2) {
+        const oldMin = Math.floor(state.studySessions.reduce((a, b) => a + (b.durationSec || 0), 0) / 60);
+        state.bonusXp = (Number(state.bonusXp) || 0) - oldMin;
+        state.xp2 = true;
+        saveState();
+      }
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1900,7 +1907,7 @@
 
       document.getElementById("resetAllBtn")?.addEventListener("click", () => {
         const { studySessions, activeSession } = state;
-        state = Object.assign(defaultState(), { studySessions, activeSession });
+        state = Object.assign(defaultState(), { studySessions, activeSession, xp2: true });
         saveState();
         renderAll();
         showToast("Factory reset complete");
