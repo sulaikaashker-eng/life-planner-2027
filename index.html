@@ -1804,7 +1804,7 @@
         } catch (err) {
           renderAll();
           const hint = document.getElementById("mpSyncHint");
-          if (hint) hint.textContent = `Sync error: ${err.message}`;
+          if (hint) hint.textContent = navigator.onLine ? `Sync error: ${err.message}` : "Offline: your score will sync when you are back online.";
           if (!silent) showToast("Sync failed: check your Supabase setup");
         } finally {
           syncMultiplayerBoard.busy = false;
@@ -2382,6 +2382,11 @@
       setInterval(drawSky, 100);
 
       if (rolloverDay()) renderAll();
+      // Offline mode
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+      window.addEventListener("online", () => { showToast("Back online, syncing"); syncMultiplayerBoard(true); });
+      window.addEventListener("offline", () => showToast("Offline: your progress is still saved"));
+
 
       // Startup intro: tap to skip
       const intro = document.createElement("div");
