@@ -391,6 +391,15 @@
     @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .flame, .level-banner, .xp-float { animation: none; } }
     #focusOverlay { color: #f8fafc; --text: #f8fafc; --muted: #cbd5e1; --text-muted: #cbd5e1; }
       #focusOverlay { overflow-y: auto; }
+    #intro { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #020617; color: #f8fafc; font-size: 18px; cursor: pointer; animation: introOut .4s ease 2s forwards; }
+    .intro-title { font-size: clamp(48px, 14vw, 120px); font-weight: 900; letter-spacing: .08em; color: #34d399; text-shadow: 0 0 30px #34d399; animation: introIn .8s cubic-bezier(.2,1.6,.4,1); }
+    .intro-streak { font-size: 24px; font-weight: 800; color: #fbbf24; animation: introIn .8s ease .4s both; }
+    @keyframes introIn { from { transform: scale(2.2); opacity: 0; } }
+    @keyframes introOut { to { opacity: 0; visibility: hidden; } }
+    .pet-face { line-height: 1; animation: petBob 1.4s ease-in-out infinite alternate; }
+    .pet-face.sleepy { filter: grayscale(.7); animation-duration: 3.5s; }
+    @keyframes petBob { to { transform: translateY(-6px) rotate(4deg); } }
+    @media (prefers-reduced-motion: reduce) { .intro-title, .intro-streak, .pet-face { animation: none; } }
   </style>
 </head>
 <body>
@@ -2376,6 +2385,45 @@
       setInterval(drawSky, 100);
 
       if (rolloverDay()) renderAll();
+
+      // Startup intro: tap to skip
+      const intro = document.createElement("div");
+      intro.id = "intro";
+      const streakDays = getStreak();
+      intro.innerHTML = `<div class="intro-title">LOCK IN</div><div>${new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>
+        <div class="intro-streak">🔥 ${streakDays} day streak</div>`;
+      document.body.append(intro);
+      intro.addEventListener("click", () => intro.remove());
+      setTimeout(() => intro.remove(), 2400);
+
+      // Focus pet: grows with your level, sleeps after a skipped day
+      const PET_STAGES = [[1, "🥚", "Egg"], [2, "🐣", "Hatchling"], [3, "🐥", "Chick"], [4, "🦉", "Owl"], [5, "🐉", "Dragon"]];
+      const pet = document.createElement("div");
+      pet.id = "petCard";
+      pet.className = "card glass";
+      pet.style.cssText = "display:flex;align-items:center;gap:16px;margin-bottom:14px;";
+      pet.innerHTML = `<div class="pet-face" aria-hidden="true"></div><div style="flex:1;min-width:0;"><strong id="petName"></strong><div class="meta" id="petMood"></div></div>`;
+      document.getElementById("whyText").after(pet);
+      function showPet() {
+        const level = getLevelInfo(getMyTotalXp()).level;
+        let i = 0;
+        while (PET_STAGES[i + 1] && level >= PET_STAGES[i + 1][0]) i++;
+        const [, face, name] = PET_STAGES[i];
+        const last = state.studySessions.map(s => s.date).sort().pop();
+        const awayDays = last && !state.activeSession ? Math.round((Date.parse(todayKey()) - Date.parse(last)) / 86400000) : 0;
+        const sleepy = awayDays >= 2;
+        const faceEl = pet.querySelector(".pet-face");
+        faceEl.textContent = face;
+        faceEl.style.fontSize = `${44 + i * 9}px`;
+        faceEl.classList.toggle("sleepy", sleepy);
+        document.getElementById("petName").textContent = `Your focus pet: ${name}${sleepy ? " 💤" : ""}`;
+        const next = PET_STAGES[i + 1];
+        document.getElementById("petMood").textContent = sleepy ? "It's sleepy. Study a little to wake it up."
+          : next ? `Reach Level ${next[0]} and it becomes ${/^[AEIOU]/.test(next[2]) ? "an" : "a"} ${next[2]}.` : "Fully grown. Legendary focus!";
+      }
+      showPet();
+      setInterval(showPet, 2000);
+
       setInterval(() => { if (rolloverDay()) renderAll(); }, 30000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden && rolloverDay()) renderAll(); });
 
