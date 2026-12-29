@@ -413,6 +413,11 @@
     .trophy.flash b { animation: trophyFlash .6s ease 4 alternate; }
     @keyframes trophyFlash { to { transform: scale(1.3); filter: brightness(1.8); } }
     .slide { animation: introIn .5s ease; }
+    .burst, .ripple { position: fixed; z-index: 2147483005; pointer-events: none; border-radius: 50%; }
+    .burst { width: 8px; height: 8px; margin: -4px; animation: burstOut .7s ease-out forwards; }
+    @keyframes burstOut { to { transform: translate(var(--dx), var(--dy)) scale(0); } }
+    .ripple { width: 16px; height: 16px; margin: -8px; border: 2px solid var(--accent-2); animation: rippleOut .6s ease-out forwards; }
+    @keyframes rippleOut { to { transform: scale(5); opacity: 0; } }
   </style>
 </head>
 <body>
@@ -2568,6 +2573,84 @@
       renderBoss();
       renderTrophies();
       setInterval(() => { renderGhost(); renderTrophies(); renderBoss(); }, 1000);
+
+      // ---- Glow cards, living sky, ripples and tick bursts ----
+      const lowMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let litCard = null;
+      document.addEventListener("pointermove", e => {
+        const card = e.target.closest?.(".card");
+        if (litCard && litCard !== card) litCard.style.backgroundImage = "";
+        litCard = card;
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.backgroundImage = `radial-gradient(260px circle at ${e.clientX - r.left}px ${e.clientY - r.top}px, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%)`;
+      });
+
+      const skyBg = document.createElement("canvas");
+      skyBg.id = "livingSky";
+      skyBg.setAttribute("aria-hidden", "true");
+      skyBg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;";
+      document.body.prepend(skyBg);
+      function paintSky() {
+        const w = skyBg.width = window.innerWidth, h = skyBg.height = window.innerHeight, x = skyBg.getContext("2d");
+        const now = new Date(), hour = now.getHours() + now.getMinutes() / 60;
+        const light = document.documentElement.dataset.theme === "light";
+        const night = hour < 5 || hour >= 19.5;
+        const [top, bottom] = night ? ["#020617", "#1e1b4b"] : hour < 8 ? ["#1e3a8a", "#c2410c"] : hour < 17 ? ["#075985", "#0e7490"] : ["#4c1d95", "#be123c"];
+        const g = x.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, top);
+        g.addColorStop(1, bottom);
+        x.globalAlpha = light ? 0.25 : 0.75; // faint enough to keep text readable
+        x.fillStyle = g;
+        x.fillRect(0, 0, w, h);
+        if (night) {
+          const t = lowMotion.matches ? 0 : Date.now() / 1000;
+          x.fillStyle = "#fff";
+          for (let i = 0; i < 140; i++) {
+            x.globalAlpha = 0.5 + 0.4 * Math.sin(t + i);
+            x.fillRect((i * 733.7) % w, (i * 397.3) % h, i % 3 ? 1.5 : 2.5, i % 3 ? 1.5 : 2.5);
+          }
+        }
+        // sun by day, moon by night, crossing the sky
+        const k = night ? ((hour - 19.5 + 24) % 24) / 9.5 : (hour - 5) / 14.5;
+        x.globalAlpha = light ? 0.5 : 0.85;
+        x.fillStyle = x.shadowColor = night ? "#fef9c3" : "#fbbf24";
+        x.shadowBlur = 40;
+        x.beginPath();
+        x.arc(w * (0.06 + 0.88 * k), h * (0.4 - 0.3 * Math.sin(Math.PI * k)), 26, 0, Math.PI * 2);
+        x.fill();
+        x.shadowBlur = 0;
+      }
+      paintSky();
+      setInterval(() => { if (!document.hidden) paintSky(); }, 500);
+      window.addEventListener("resize", paintSky);
+
+      function spark(cls, x, y, style = "") {
+        const el = document.createElement("i");
+        el.className = cls;
+        el.style.cssText = `left:${x}px;top:${y}px;${style}`;
+        document.body.append(el);
+        setTimeout(() => el.remove(), 800);
+      }
+      function burst(x, y) {
+        if (lowMotion.matches) return;
+        for (let i = 0; i < 14; i++) {
+          const a = i / 14 * Math.PI * 2, far = 35 + Math.random() * 30;
+          spark("burst", x, y, `--dx:${Math.cos(a) * far}px;--dy:${Math.sin(a) * far}px;background:hsl(${i * 26},90%,60%);`);
+        }
+      }
+      // capture phase: runs before the page redraws the ticked row
+      document.addEventListener("change", e => {
+        if (e.target.type !== "checkbox" || !e.target.checked) return;
+        const r = e.target.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+      }, true);
+      document.addEventListener("click", e => {
+        const b = e.target.closest("button");
+        if (!b || lowMotion.matches || !e.clientX) return;
+        spark("ripple", e.clientX, e.clientY);
+        if (b.dataset.toggleWorkout && !state.workoutDone[b.dataset.toggleWorkout]) burst(e.clientX, e.clientY);
+      }, true);
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
