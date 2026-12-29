@@ -300,12 +300,6 @@
     }
     .studymeter-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 3; }
 
-    .heatmap-grid { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 5px; }
-    .heatmap-cell { aspect-ratio: 1 / 1; border-radius: 5px; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.12); }
-    .heatmap-cell.l1 { background: color-mix(in srgb, var(--accent) 28%, transparent); }
-    .heatmap-cell.l2 { background: color-mix(in srgb, var(--accent) 52%, transparent); }
-    .heatmap-cell.l3 { background: color-mix(in srgb, var(--accent-2) 72%, transparent); }
-    .heatmap-cell.l4 { background: var(--accent-2); }
 
     .xp-burst {
       position: fixed; left: 50%; top: 22%; transform: translate(-50%, 10px); z-index: 200;
@@ -493,13 +487,6 @@
           </div>
         </div>
 
-        <div class="card glass">
-          <div class="section-head">
-            <div class="section-title">90-Day Lock-In Heatmap</div>
-            <span class="meta" id="heatmapSummary">Last 90 days</span>
-          </div>
-          <div class="heatmap-grid" id="lockInHeatmap"></div>
-        </div>
       </section>
 
       <!-- HABITS -->
@@ -1044,27 +1031,6 @@
         }
       }
 
-      function renderHeatmap() {
-        const grid = document.getElementById("lockInHeatmap");
-        if (!grid) return;
-        const byDay = {};
-        state.studySessions.forEach(s => { byDay[s.date] = (byDay[s.date] || 0) + (s.durationSec || 0); });
-        const cells = [];
-        let activeDays = 0;
-        for (let i = 89; i >= 0; i--) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          const k = todayKey(d);
-          const hrs = (byDay[k] || 0) / 3600;
-          if (hrs > 0) activeDays += 1;
-          const cls = hrs >= 4 ? "l4" : hrs >= 2 ? "l3" : hrs >= 1 ? "l2" : hrs > 0 ? "l1" : "";
-          cells.push(`<div class="heatmap-cell ${cls}" title="${k}: ${hrs.toFixed(1)}h"></div>`);
-        }
-        grid.innerHTML = cells.join("");
-        const sumEl = document.getElementById("heatmapSummary");
-        if (sumEl) sumEl.textContent = `${activeDays}/90 active days`;
-      }
-
       function renderStudyHistory() {
         const dailyEl = document.getElementById("historyDaily");
         const weeklyEl = document.getElementById("historyWeekly");
@@ -1166,7 +1132,6 @@
         document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
           <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button type="button" class="habit-del-btn" data-del-top3="${i}">×</button></div>
         `).join("") : `<div class="empty-box">No priorities set yet.</div>`;
-        renderHeatmap();
 
         const myXp = getMyTotalXp();
         const lv = getLevelInfo(myXp);
