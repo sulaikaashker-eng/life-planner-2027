@@ -439,15 +439,6 @@
         <button type="button" class="nav-btn" data-tab="settings">Settings &amp; Data</button>
       </nav>
 
-      <div class="topbar-right">
-        <div class="accent-dots" title="Accent theme">
-          <button type="button" class="accent-dot" data-accent-key="cyan" style="background:#06b6d4;" aria-label="Cyan accent"></button>
-          <button type="button" class="accent-dot" data-accent-key="violet" style="background:#8b5cf6;" aria-label="Violet accent"></button>
-          <button type="button" class="accent-dot" data-accent-key="amber" style="background:#f59e0b;" aria-label="Amber accent"></button>
-          <button type="button" class="accent-dot" data-accent-key="crimson" style="background:#f43f5e;" aria-label="Crimson accent"></button>
-        </div>
-        <button type="button" class="btn" id="themeBtn">Light Mode</button>
-      </div>
     </header>
 
     <main class="main">
@@ -655,6 +646,18 @@
 
       <!-- SETTINGS -->
       <section class="view" id="view-settings">
+        <div class="card glass" style="margin-bottom:14px;">
+          <div class="section-title">Colours &amp; Theme</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:12px;">
+          <div class="accent-dots" title="Accent theme">
+          <button type="button" class="accent-dot" data-accent-key="cyan" style="background:#06b6d4;" aria-label="Cyan accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="violet" style="background:#8b5cf6;" aria-label="Violet accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="amber" style="background:#f59e0b;" aria-label="Amber accent"></button>
+          <button type="button" class="accent-dot" data-accent-key="crimson" style="background:#f43f5e;" aria-label="Crimson accent"></button>
+        </div>
+          <button type="button" class="btn" id="themeBtn">Light Mode</button>
+          </div>
+        </div>
         <div class="card glass">
           <div class="section-head"><div class="section-title">Profile &amp; Milestones</div></div>
           <div class="row-form" style="margin-top:0;">
@@ -2247,89 +2250,6 @@
       checkNudges();
       setInterval(checkNudges, 15000);
 
-      // Weekly recap: a card drawn as an image, to screenshot, save or share
-      function drawRecap() {
-        const c = document.createElement("canvas");
-        c.width = 1080; c.height = 1350;
-        const x = c.getContext("2d");
-        const bg = x.createLinearGradient(0, 0, 1080, 1350);
-        bg.addColorStop(0, "#0f766e"); bg.addColorStop(0.5, "#0b1220"); bg.addColorStop(1, "#4c1d95");
-        x.fillStyle = bg;
-        x.fillRect(0, 0, 1080, 1350);
-        x.textAlign = "center";
-        const text = (value, y, size, colour = "#fff", at = 540) => {
-          x.fillStyle = colour;
-          x.font = `800 ${size}px system-ui, sans-serif`;
-          x.fillText(value, at, y, 960);
-        };
-        const monday = new Date();
-        monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-        const days = [...Array(7)].map((_, i) => {
-          const d = new Date(monday);
-          d.setDate(d.getDate() + i);
-          const key = todayKey(d);
-          return { d, sec: state.studySessions.filter(s => s.date === key).reduce((a, s) => a + (s.durationSec || 0), 0) };
-        });
-        const short = d => d.toLocaleDateString([], { day: "numeric", month: "short" });
-        const level = getLevelInfo(getMyTotalXp()).level;
-        text("MY WEEK", 130, 80);
-        text(`${state.profile.name} · ${short(days[0].d)} to ${short(days[6].d)}`, 200, 38, "#cbd5e1");
-        text(fmtHM(days.reduce((a, b) => a + b.sec, 0)), 400, 150, "#34d399");
-        text("studied this week", 465, 38, "#cbd5e1");
-        text(`🔥 ${getStreak()}d`, 640, 90, "#fbbf24", 300);
-        text("streak", 695, 34, "#cbd5e1", 300);
-        text(`${getMyTotalXp()} XP`, 640, 90, "#a78bfa", 780);
-        text("total", 695, 34, "#cbd5e1", 780);
-        text(`Level ${level} · ${rankName(level)}`, 820, 52);
-        const most = Math.max(3600, ...days.map(d => d.sec));
-        days.forEach((day, i) => {
-          const at = 180 + i * 120, h = Math.max(8, 270 * day.sec / most);
-          x.fillStyle = day.sec ? "#34d399" : "#334155";
-          x.fillRect(at - 35, 1180 - h, 70, h);
-          text("MTWTFSS"[i], 1235, 34, "#cbd5e1", at);
-        });
-        text("2027 Lock-In OS", 1310, 30, "#94a3b8");
-        return c;
-      }
-
-      function openRecap() {
-        const canvas = drawRecap();
-        const box = document.createElement("div");
-        box.id = "recapBox";
-        box.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:rgba(0,0,0,.85);";
-        canvas.style.cssText = "max-width:100%;max-height:80vh;border-radius:16px;";
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex;gap:8px;";
-        const button = (label, action) => {
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "btn"; b.textContent = label;
-          b.addEventListener("click", action);
-          row.append(b);
-        };
-        canvas.toBlob(blob => {
-          const file = new File([blob], "my-week.png", { type: "image/png" });
-          if (navigator.canShare?.({ files: [file] })) button("Share", () => navigator.share({ files: [file] }).catch(() => {}));
-          button("Save image", () => {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = "my-week.png";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          });
-          button("Close", () => box.remove());
-        });
-        box.append(canvas, row);
-        document.body.append(box);
-      }
-      const recapBtn = document.createElement("button");
-      recapBtn.type = "button";
-      recapBtn.className = "btn primary";
-      recapBtn.id = "recapBtn";
-      recapBtn.textContent = "📸 Weekly recap";
-      recapBtn.style.margin = "0 0 14px";
-      document.querySelector(".view").prepend(recapBtn);
-      recapBtn.addEventListener("click", openRecap);
-
       // Motivation line: a new one each day
       const LINES = ["Start small. Start now.", "One focused hour beats a distracted day.", "Show up today and let it add up.", "You don't need to feel ready to begin.", "Protect your time like it matters, because it does.", "Do the hard subject first.", "Progress counts, even when it is quiet.", "Phone away. Head down. You've got this.", "A missed day is not a lost year.", "Finish one thing before starting the next.", "Your future self is built in ordinary sessions.", "Effort today, options tomorrow."];
       const why = document.createElement("div");
@@ -2481,8 +2401,8 @@
       chestBtn.type = "button";
       chestBtn.className = "btn";
       chestBtn.id = "chestBtn";
-      chestBtn.style.margin = "0 0 14px 8px";
-      document.getElementById("recapBtn").after(chestBtn);
+      chestBtn.style.margin = "0 0 14px";
+      document.getElementById("whyText").after(chestBtn);
       const chestsWaiting = () => Math.max(0, Math.floor(getMyStudySec() / 3600) - state.chestsOpened);
       const PRIZES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
       let spinning = false, turns = 0;
