@@ -397,6 +397,18 @@
     @keyframes introIn { from { transform: scale(2.2); opacity: 0; } }
     @keyframes introOut { to { opacity: 0; visibility: hidden; } }
     @media (prefers-reduced-motion: reduce) { .intro-title, .intro-streak { animation: none; } }
+    .studymeter-wrap .studymeter-center { position: relative; width: 100%; height: 100%; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+      background: radial-gradient(circle at 32% 26%, hsl(var(--orb, 165) 90% 72%), hsl(var(--orb, 165) 75% 34%) 35%, hsl(var(--orb, 165) 80% 9%) 75%); box-shadow: inset -18px -24px 45px rgba(0,0,0,.6), 0 18px 40px rgba(0,0,0,.45); }
+    .studymeter-wrap .studymeter-center * { color: #fff; text-shadow: 0 2px 8px #000; }
+    .studymeter-wrap.running .studymeter-center { animation: orbPulse 2.6s ease-in-out infinite; }
+    @keyframes orbPulse { 50% { transform: scale(1.04); box-shadow: inset -18px -24px 45px rgba(0,0,0,.6), 0 0 55px hsl(var(--orb, 165) 90% 55%); } }
+    .desks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .desk { text-align: center; padding: 12px 16px; border-radius: 14px; cursor: pointer; border: 1px solid var(--accent-2); box-shadow: 0 0 18px var(--accent-2); }
+    .tiles { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 10px 0; }
+    .tiles i { aspect-ratio: 1; border-radius: 4px; background: rgba(148,163,184,.15); }
+    #popup { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.75); }
+    .popup-card { width: min(360px, 100%); max-height: 90vh; overflow-y: auto; text-align: center; padding: 20px; border-radius: 16px; background: #111827; color: #f9fafb; border: 1px solid #374151; display: grid; gap: 10px; justify-items: center; }
+    .popup-card .badge-grid { justify-content: center; }
   </style>
 </head>
 <body>
@@ -1165,6 +1177,8 @@
             isMe: false,
             lastSeenAt: p.lastSeenAt,
             studySec: p.studySec,
+            studying: p.studying,
+            streak: p.streak,
             online: isFresh,
             lastSeen: isFresh ? "online" : (p.lastSeenAt ? `offline · last seen ${new Date(p.lastSeenAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "offline")
           };
@@ -1178,6 +1192,7 @@
         const entries = [myEntry, ...friends].sort((a, b) => b.xp - a.xp);
         const myRank = Math.max(1, entries.findIndex(e => e.isMe) + 1);
         renderPodium(entries);
+        renderSocial(entries);
         renderRewards();
 
         document.getElementById("mpMyLevel").textContent = `Level ${lv.level}`;
@@ -1193,7 +1208,7 @@
           <div class="list-item">
             <div style="min-width:0;">
               <div class="list-left" style="flex-wrap:wrap;gap:6px;">
-                <strong>${medals[idx] || `#${idx + 1}`} ${p.isMe ? esc(p.name) : `<span data-nudge="${esc(p.name)}" role="button" title="Tap to nudge" style="cursor:pointer;">${esc(p.name)} 👊</span>`}</strong>
+                <strong>${medals[idx] || `#${idx + 1}`} ${p.isMe ? `<span data-profile="${esc(plainName(p.name))}" role="button" style="cursor:pointer;">${esc(p.name)}</span>` : `<span data-profile="${esc(p.name)}" role="button" title="View profile" style="cursor:pointer;">${esc(p.name)}</span>`}</strong>
                 <span class="presence-wrap">
                   <span class="presence-dot ${p.online ? "online" : "offline"}"></span>
                   <span>${p.online ? "online" : "offline"}</span>
@@ -1469,7 +1484,7 @@
           const plain = name.replace(/\s*\(You\)$/, "");
           const initials = plain.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
           const hue = [...name].reduce((n, c) => n + c.charCodeAt(0) * 17, 0) % 360;
-          return `<div class="podium-col"><div class="avatar" style="background:hsl(${hue},60%,45%);">${esc(initials)}</div>
+          return `<div class="podium-col" data-profile="${esc(plain)}" style="cursor:pointer;"><div class="avatar" style="background:hsl(${hue},60%,45%);">${esc(initials)}</div>
             <div><strong>${esc(name)}</strong></div><div>${rankName(getLevelInfo(p.xp).level)} · ${p.xp} XP</div>
             <div class="stand" style="height:${height}px;background:${colour};">${i + 1}</div></div>`;
         }).join("");
@@ -1515,7 +1530,8 @@
         for (let i = 0; i < 120; i++) {
           const bit = document.createElement("i");
           bit.className = "confetti";
-          bit.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * 0.6}s;`;
+          bit.textContent = state.confetti || "";
+          bit.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * 0.6}s;${state.confetti ? "background:none;width:auto;height:auto;font-size:18px;" : ""}`;
           document.body.append(bit);
           setTimeout(() => bit.remove(), 4800);
         }
@@ -1775,6 +1791,8 @@
             if (rows.length && "study_sec" in rows[0]) {
               record.study_sec = Math.max(getMyStudySec(), ...mine.map(r => Number(r.study_sec) || 0));
             }
+            if (rows.length && "studying" in rows[0]) record.studying = mySubject();
+            if (rows.length && "streak" in rows[0]) record.streak = getStreak();
             const body = JSON.stringify(record);
             if (mine.length) await request(`?id=eq.${mine[0].id}`, { method: "PATCH", body });
             else await request("", { method: "POST", body });
@@ -1795,6 +1813,8 @@
             name: r.username,
             xp: Number(r.xp || 0),
             studySec: Number(r.study_sec || 0),
+            studying: r.studying || "",
+            streak: Number(r.streak || 0),
             online: r.last_seen ? Date.now() - Date.parse(r.last_seen) < 180000 : false,
             lastSeenAt: r.last_seen || ""
           }));
@@ -2382,6 +2402,111 @@
       setInterval(drawSky, 100);
 
       if (rolloverDay()) renderAll();
+      // ---- Live room, territory map, profile card, mystery chest, timer orb ----
+      const plainName = n => String(n || "").replace(/\s*\(You\)$/, "");
+      const hueOf = n => [...plainName(n)].reduce((t, c) => t + c.charCodeAt(0) * 17, 0) % 360;
+      function mySubject() {
+        const s = state.activeSession;
+        if (!s || s.paused) return "";
+        const sel = document.querySelector("#studymeterStageMount")?.closest(".card")?.querySelector("select");
+        return sel?.selectedOptions[0]?.textContent.trim() || "Studying";
+      }
+      function extraCard(id) {
+        let card = document.getElementById(id);
+        if (!card) { card = document.createElement("div"); card.id = id; card.className = "card glass"; document.getElementById("view-multiplayer").append(card); }
+        return card;
+      }
+      function renderSocial(entries) {
+        renderSocial.entries = entries;
+        const desks = entries.filter(p => p.isMe ? mySubject() : p.studying && p.online);
+        extraCard("liveRoom").innerHTML = `<div class="section-title">Live Study Room</div><div class="desks">${desks.map(p =>
+          `<div class="desk" data-profile="${esc(plainName(p.name))}"><div style="font-size:30px;">🧑‍💻</div><strong>${esc(p.name)}</strong><div class="meta">${esc(p.isMe ? mySubject() : p.studying)}</div></div>`).join("") || `<div class="empty-box">Nobody is studying right now. Start the timer to take a desk.</div>`}</div>`;
+        const tiles = entries.flatMap(p => Array(Math.floor((p.studySec || 0) / 3600)).fill(p));
+        const size = Math.max(60, Math.ceil(tiles.length / 10) * 10);
+        extraCard("territory").innerHTML = `<div class="section-title">Territory Map</div><div class="meta">1 study hour = 1 tile</div>
+          <div class="tiles">${Array.from({ length: size }, (_, i) => tiles[i] ? `<i title="${esc(tiles[i].name)}" style="background:hsl(${hueOf(tiles[i].name)},70%,55%);"></i>` : "<i></i>").join("")}</div>
+          <div class="badge-grid">${entries.map(p => `<span class="badge"><b style="color:hsl(${hueOf(p.name)},70%,60%);">■</b> ${esc(p.name)}: ${Math.floor((p.studySec || 0) / 3600)}</span>`).join("")}</div>`;
+      }
+
+      function popup(html) {
+        document.getElementById("popup")?.remove();
+        const box = document.createElement("div");
+        box.id = "popup";
+        box.innerHTML = `<div class="popup-card">${html}<button type="button" class="btn" data-close>Close</button></div>`;
+        box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-close]")) box.remove(); });
+        document.body.append(box);
+      }
+      document.addEventListener("click", e => {
+        const name = e.target.closest("[data-profile]")?.dataset.profile;
+        const p = name && (renderSocial.entries || []).find(x => plainName(x.name) === name);
+        if (!p) return;
+        const level = getLevelInfo(p.xp).level, hours = (p.studySec || 0) / 3600, streak = p.isMe ? getStreak() : p.streak || 0;
+        const badges = [...[1, 10, 50, 100].filter(n => hours >= n).map(n => `📚 ${n}h`), ...[3, 7, 30].filter(n => streak >= n).map(n => `🔥 ${n}d`), ...[3, 5].filter(n => level >= n).map(n => `⭐ Level ${n}`)];
+        popup(`<div class="avatar" style="background:hsl(${hueOf(name)},60%,45%);">${esc(name.slice(0, 2).toUpperCase())}</div><h3>${esc(name)}</h3>
+          <div class="meta">${p.isMe && state.title ? esc(state.title) : rankName(level)}</div>
+          <p>Level ${level} · ${p.xp} XP<br>${fmtHM(p.studySec || 0)} studied · 🔥 ${streak} day streak</p>
+          <div class="badge-grid">${badges.map(b => `<span class="badge">${b}</span>`).join("") || "No badges yet"}</div>
+          ${p.isMe ? "" : `<button type="button" class="btn primary" data-nudge="${esc(name)}">👊 Nudge</button>`}`);
+      });
+
+      // Mystery chest: one for every new hour studied
+      const LOOT = [
+        ["title", "Night Owl"], ["title", "Deep Worker"], ["title", "Unstoppable"], ["title", "Scholar"],
+        ["confetti", "⭐"], ["confetti", "🔥"], ["confetti", "📚"], ["confetti", "💎"],
+        ["theme", "Aurora", "linear-gradient(160deg,#022c22,#0b1220,#312e81)"],
+        ["theme", "Sunset", "linear-gradient(160deg,#450a0a,#1e1b4b,#7c2d12)"],
+        ["theme", "Deep Sea", "linear-gradient(160deg,#082f49,#020617,#134e4a)"]
+      ];
+      if (!state.loot) { state.loot = []; state.chestsOpened = Math.floor(getMyStudySec() / 3600); saveState(); }
+      const chestBtn = document.createElement("button");
+      chestBtn.type = "button";
+      chestBtn.className = "btn";
+      chestBtn.id = "chestBtn";
+      chestBtn.style.margin = "0 0 14px 8px";
+      document.getElementById("recapBtn").after(chestBtn);
+      const chestsWaiting = () => Math.max(0, Math.floor(getMyStudySec() / 3600) - state.chestsOpened);
+      function applyTheme2() {
+        const item = LOOT.find(l => l[0] === "theme" && l[1] === state.background);
+        document.body.style.background = item && document.documentElement.dataset.theme !== "light" ? item[2] : "";
+      }
+      function showLoot(message) {
+        popup(`<h3>${message}</h3><div class="meta">Tap a reward to use it</div><div class="badge-grid">${state.loot.map(i =>
+          `<button type="button" class="btn" data-equip="${i}">${LOOT[i][0]}: ${LOOT[i][1]}</button>`).join("") || "Study for an hour to earn your first chest."}</div>`);
+      }
+      chestBtn.addEventListener("click", () => {
+        let message = "Your rewards";
+        const left = LOOT.map((_, i) => i).filter(i => !state.loot.includes(i));
+        if (chestsWaiting() && left.length) {
+          const won = left[Math.floor(Math.random() * left.length)];
+          state.loot.push(won);
+          state.chestsOpened++;
+          message = `🎁 You unlocked the ${LOOT[won][1]} ${LOOT[won][0]}!`;
+          saveState();
+        }
+        showLoot(message);
+      });
+      document.addEventListener("click", e => {
+        const i = e.target.closest("[data-equip]")?.dataset.equip;
+        if (i === undefined) return;
+        const [type, value] = LOOT[i];
+        const key = type === "theme" ? "background" : type;
+        state[key] = state[key] === value ? "" : value; // tap again to switch it off
+        saveState();
+        applyTheme2();
+        showToast(state[key] ? `Using ${value}` : `${value} switched off`);
+      });
+
+      let lastLive = mySubject();
+      setInterval(() => {
+        const n = chestsWaiting();
+        chestBtn.textContent = n ? `🎁 Open chest (${n})` : "🎁 Rewards";
+        // Orb colour moves from teal towards pink over an hour of study
+        document.getElementById("meterWrap")?.style.setProperty("--orb", Math.round(165 + Math.min(1, getElapsedMs() / 3600000) * 165));
+        const live = mySubject();
+        if (live !== lastLive && !syncMultiplayerBoard.busy) { lastLive = live; renderAll(); syncMultiplayerBoard(true); }
+        applyTheme2();
+      }, 1000);
+
       // Offline mode
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
       window.addEventListener("online", () => { showToast("Back online, syncing"); syncMultiplayerBoard(true); });
