@@ -2396,6 +2396,44 @@
       setInterval(drawSky, 100);
 
       if (rolloverDay()) renderAll();
+      // ---- Session summary after Stop & Save ----
+      const PRAISE = ["Nice work!", "Great focus!", "That counts. Well done!", "Another one in the bank!"];
+      document.addEventListener("click", e => {
+        if (!e.target.closest("#stopSessionBtn")) return;
+        const before = new Set(state.studySessions.map(s => s.id));
+        setTimeout(() => {
+          const done = state.studySessions.find(s => !before.has(s.id));
+          if (!done) return;
+          const sec = Math.floor(done.durationSec);
+          popup(`<h3>${PRAISE[state.studySessions.length % PRAISE.length]} 🎉</h3><div class="meta">${esc(done.subject || "Study session")}</div>
+            <div style="font-size:34px;font-weight:800;color:#34d399;">${Math.floor(sec / 3600)}h ${Math.floor(sec % 3600 / 60)}m ${sec % 60}s</div>
+            <div style="font-size:20px;font-weight:800;color:#a78bfa;">+${Math.floor(sec / 60) * 2} XP</div>`);
+          renderMastery();
+        }, 0);
+      }, true);
+
+      // ---- Subject mastery: each subject levels up every 2 study hours ----
+      const masteryCard = document.createElement("div");
+      masteryCard.id = "mastery";
+      masteryCard.className = "card glass";
+      masteryCard.style.marginTop = "14px";
+      const meterSelect = document.getElementById("studymeterStageMount").closest(".card");
+      meterSelect.parentElement.after(masteryCard);
+      function renderMastery() {
+        const totals = new Map();
+        meterSelect.querySelectorAll("select option").forEach(o => totals.set(o.textContent.trim(), 0));
+        state.studySessions.forEach(s => { if (s.subject) totals.set(s.subject, (totals.get(s.subject) || 0) + (s.durationSec || 0)); });
+        const html = `<div class="section-title">Subject Mastery</div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:12px;">${[...totals].map(([name, sec]) => {
+          const level = 1 + Math.floor(sec / 7200), pct = (sec % 7200) / 72;
+          return `<div style="width:110px;text-align:center;"><div style="width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:conic-gradient(var(--accent-2) ${pct}%, rgba(148,163,184,.2) 0);-webkit-mask:radial-gradient(closest-side,transparent 72%,#000 74%);mask:radial-gradient(closest-side,transparent 72%,#000 74%);"></div>
+            <div style="margin-top:-60px;height:54px;font-weight:800;">Lv ${level}</div><div style="font-size:12px;overflow-wrap:anywhere;">${esc(name)}</div>
+            <div class="meta">${fmtHM(7200 - sec % 7200)} to next</div></div>`;
+        }).join("")}</div>`;
+        if (masteryCard.dataset.html !== html) { masteryCard.dataset.html = html; masteryCard.innerHTML = html; }
+      }
+      renderMastery();
+      setInterval(renderMastery, 3000); // follows phase and subject changes
+
       // ---- Profile card, mystery chest, liquid timer ----
       const plainName = n => String(n || "").replace(/\s*\(You\)$/, "");
       const hueOf = n => [...plainName(n)].reduce((t, c) => t + c.charCodeAt(0) * 17, 0) % 360;
