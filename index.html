@@ -429,6 +429,18 @@
     @keyframes eqBeat { to { transform: scaleY(1); } }
     @keyframes vibePulse { 50% { transform: scale(1.08); opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .studymeter-wrap::before, .studymeter-wrap::after, .eq i { animation: none !important; } }
+    /* Studymeter vibes */
+    .studymeter-wrap[data-vibe="sunset"]::before, .studymeter-wrap[data-vibe="sunset"]::after { background: conic-gradient(#fde68a, #fb923c, #f43f5e, #7c3aed, #fb923c, #fde68a); }
+    .studymeter-wrap[data-vibe="sunset"].running::before { animation-duration: 12s; }
+    .studymeter-wrap[data-vibe="sunset"] .studymeter-center { background: radial-gradient(circle at 50% 78%, #fde68a 0 12%, #fb923c 13%, rgba(251,146,60,0) 30%), linear-gradient(#312e81, #9d174d 60%, #7c2d12); }
+    .studymeter-wrap[data-vibe="sunset"] .studymeter-time { text-shadow: 0 2px 10px #431407; }
+    .studymeter-wrap[data-vibe="sunset"] .studymeter-label { color: #fde68a; }
+    .studymeter-wrap[data-vibe="sunset"] .eq i { background: linear-gradient(#fef3c7, #fb923c); }
+    .studymeter-wrap[data-vibe="portal"]::before, .studymeter-wrap[data-vibe="portal"]::after { background: conic-gradient(#000, #22c55e, #000 33%, #06b6d4, #000 66%, #a855f7, #000); }
+    .studymeter-wrap[data-vibe="portal"].running::before { animation-duration: 1.8s; }
+    .studymeter-wrap[data-vibe="portal"] .studymeter-center { background: radial-gradient(circle, #000 0 35%, transparent 70%), repeating-radial-gradient(circle, #020617 0 10px, #134e4a 16px, #3b0764 24px, #020617 30px); }
+    .studymeter-wrap[data-vibe="portal"] .studymeter-time { text-shadow: 0 0 10px #22c55e, 0 0 24px #06b6d4; }
+    .studymeter-wrap[data-vibe="portal"] .eq i { background: linear-gradient(#86efac, #a855f7); }
   </style>
 </head>
 <body>
@@ -2762,6 +2774,31 @@
       }
       showLucky();
       setInterval(() => { luckyTick(); showLucky(); }, 1000);
+
+      // ---- Vibe switcher: choose the studymeter style ----
+      const vibeRow = document.createElement("div");
+      vibeRow.id = "vibeRow";
+      vibeRow.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;";
+      vibeRow.innerHTML = [["neon", "⚡ Neon"], ["sunset", "🌇 Lo-fi Sunset"], ["portal", "🌀 Space Portal"]]
+        .map(([key, label]) => `<button type="button" class="btn" data-vibe-pick="${key}">${label}</button>`).join("");
+      document.querySelector('[data-sound="rain"]').parentElement.after(vibeRow);
+      function applyVibe() {
+        const vibe = state.vibe || "neon";
+        document.getElementById("meterWrap").dataset.vibe = vibe;
+        vibeRow.querySelectorAll("button").forEach(b => {
+          const on = b.dataset.vibePick === vibe;
+          b.classList.toggle("primary", on);
+          b.setAttribute("aria-pressed", on);
+        });
+      }
+      vibeRow.addEventListener("click", e => {
+        const key = e.target.closest("[data-vibe-pick]")?.dataset.vibePick;
+        if (!key) return;
+        state.vibe = key;
+        saveState();
+        applyVibe();
+      });
+      applyVibe();
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
