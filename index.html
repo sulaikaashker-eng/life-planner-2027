@@ -430,17 +430,30 @@
     @keyframes vibePulse { 50% { transform: scale(1.08); opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .studymeter-wrap::before, .studymeter-wrap::after, .eq i { animation: none !important; } }
     /* Studymeter vibes */
-    .studymeter-wrap[data-vibe="sunset"]::before, .studymeter-wrap[data-vibe="sunset"]::after { background: conic-gradient(#fde68a, #fb923c, #f43f5e, #7c3aed, #fb923c, #fde68a); }
-    .studymeter-wrap[data-vibe="sunset"].running::before { animation-duration: 12s; }
-    .studymeter-wrap[data-vibe="sunset"] .studymeter-center { background: radial-gradient(circle at 50% 78%, #fde68a 0 12%, #fb923c 13%, rgba(251,146,60,0) 30%), linear-gradient(#312e81, #9d174d 60%, #7c2d12); }
-    .studymeter-wrap[data-vibe="sunset"] .studymeter-time { text-shadow: 0 2px 10px #431407; }
-    .studymeter-wrap[data-vibe="sunset"] .studymeter-label { color: #fde68a; }
-    .studymeter-wrap[data-vibe="sunset"] .eq i { background: linear-gradient(#fef3c7, #fb923c); }
     .studymeter-wrap[data-vibe="portal"]::before, .studymeter-wrap[data-vibe="portal"]::after { background: conic-gradient(#000, #22c55e, #000 33%, #06b6d4, #000 66%, #a855f7, #000); }
     .studymeter-wrap[data-vibe="portal"].running::before { animation-duration: 1.8s; }
     .studymeter-wrap[data-vibe="portal"] .studymeter-center { background: radial-gradient(circle, #000 0 35%, transparent 70%), repeating-radial-gradient(circle, #020617 0 10px, #134e4a 16px, #3b0764 24px, #020617 30px); }
     .studymeter-wrap[data-vibe="portal"] .studymeter-time { text-shadow: 0 0 10px #22c55e, 0 0 24px #06b6d4; }
     .studymeter-wrap[data-vibe="portal"] .eq i { background: linear-gradient(#86efac, #a855f7); }
+    /* Unlockable vibes */
+    .studymeter-wrap[data-vibe="ocean"]::before, .studymeter-wrap[data-vibe="ocean"]::after { background: conic-gradient(#a5f3fc, #0ea5e9, #1e3a8a, #14b8a6, #a5f3fc); }
+    .studymeter-wrap[data-vibe="ocean"].running::before { animation-duration: 7s; }
+    .studymeter-wrap[data-vibe="ocean"] .studymeter-center { background: radial-gradient(ellipse at 50% 115%, #22d3ee 0 20%, #0369a1 45%, #082f49 70%); }
+    .studymeter-wrap[data-vibe="ocean"] .studymeter-time { text-shadow: 0 0 14px #0ea5e9; }
+    .studymeter-wrap[data-vibe="ocean"] .studymeter-label { color: #a5f3fc; }
+    .studymeter-wrap[data-vibe="ocean"] .eq i { background: linear-gradient(#ecfeff, #06b6d4); }
+    .studymeter-wrap[data-vibe="galaxy"]::before, .studymeter-wrap[data-vibe="galaxy"]::after { background: conic-gradient(#f0abfc, #6366f1, #020617, #f9a8d4, #6366f1, #f0abfc); }
+    .studymeter-wrap[data-vibe="galaxy"].running::before { animation-duration: 9s; }
+    .studymeter-wrap[data-vibe="galaxy"] .studymeter-center { background: radial-gradient(#fff 1px, transparent 1.6px) 0 0 / 37px 41px, radial-gradient(#c4b5fd 1px, transparent 1.6px) 13px 19px / 53px 47px, radial-gradient(circle at 35% 40%, #7e22ce, #1e1b4b 45%, #020617 75%); }
+    .studymeter-wrap[data-vibe="galaxy"] .studymeter-time { text-shadow: 0 0 10px #c084fc, 0 0 26px #6366f1; }
+    .studymeter-wrap[data-vibe="galaxy"] .studymeter-label { color: #f0abfc; }
+    .studymeter-wrap[data-vibe="galaxy"] .eq i { background: linear-gradient(#fdf4ff, #a855f7); }
+    .studymeter-wrap[data-vibe="lava"]::before, .studymeter-wrap[data-vibe="lava"]::after { background: conic-gradient(#facc15, #f97316, #b91c1c, #450a0a, #ef4444, #facc15); }
+    .studymeter-wrap[data-vibe="lava"].running::before { animation-duration: 3s; }
+    .studymeter-wrap[data-vibe="lava"] .studymeter-center { background: radial-gradient(ellipse at 50% 105%, #fde047 0 8%, #f97316 25%, #991b1b 48%, #1c0502 72%); }
+    .studymeter-wrap[data-vibe="lava"] .studymeter-time { text-shadow: 0 0 10px #f97316, 0 0 24px #dc2626; }
+    .studymeter-wrap[data-vibe="lava"] .studymeter-label { color: #fed7aa; }
+    .studymeter-wrap[data-vibe="lava"] .eq i { background: linear-gradient(#fef08a, #dc2626); }
   </style>
 </head>
 <body>
@@ -2779,26 +2792,35 @@
       const vibeRow = document.createElement("div");
       vibeRow.id = "vibeRow";
       vibeRow.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;";
-      vibeRow.innerHTML = [["neon", "⚡ Neon"], ["sunset", "🌇 Lo-fi Sunset"], ["portal", "🌀 Space Portal"]]
+      vibeRow.innerHTML = [["portal", "🌀 Space Portal"], ["ocean", "🌊 Ocean"], ["galaxy", "🌌 Galaxy"], ["lava", "🌋 Lava"]]
         .map(([key, label]) => `<button type="button" class="btn" data-vibe-pick="${key}">${label}</button>`).join("");
       document.querySelector('[data-sound="rain"]').parentElement.after(vibeRow);
+      const VIBE_LEVEL = { ocean: 2, galaxy: 3, lava: 4 };
+      const vibeLabels = {};
+      vibeRow.querySelectorAll("button").forEach(b => vibeLabels[b.dataset.vibePick] = b.textContent);
+      const vibeOpen = key => getLevelInfo(getMyTotalXp()).level >= (VIBE_LEVEL[key] || 1);
       function applyVibe() {
-        const vibe = state.vibe || "neon";
+        const vibe = vibeLabels[state.vibe] && vibeOpen(state.vibe) ? state.vibe : "portal";
         document.getElementById("meterWrap").dataset.vibe = vibe;
         vibeRow.querySelectorAll("button").forEach(b => {
           const on = b.dataset.vibePick === vibe;
           b.classList.toggle("primary", on);
           b.setAttribute("aria-pressed", on);
+          const key = b.dataset.vibePick, open = vibeOpen(key);
+          b.textContent = open ? vibeLabels[key] : `🔒 ${vibeLabels[key]} (Level ${VIBE_LEVEL[key]})`;
+          b.style.opacity = open ? "" : ".55";
         });
       }
       vibeRow.addEventListener("click", e => {
         const key = e.target.closest("[data-vibe-pick]")?.dataset.vibePick;
         if (!key) return;
+        if (!vibeOpen(key)) { showToast(`Reach Level ${VIBE_LEVEL[key]} to unlock this vibe`); return; }
         state.vibe = key;
         saveState();
         applyVibe();
       });
       applyVibe();
+      setInterval(applyVibe, 2000); // unlocks as soon as you level up
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
