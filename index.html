@@ -2743,7 +2743,7 @@
       lucky.id = "luckyHour";
       lucky.className = "card glass";
       lucky.style.cssText = "margin-bottom:14px;font-weight:700;";
-      document.getElementById("whyText").after(lucky);
+      document.getElementById("studymeterStageMount").closest(".card").parentElement.before(lucky);
       function showLucky() {
         const [a, b] = luckyWindow(Date.now()), now = Date.now();
         const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric" });
