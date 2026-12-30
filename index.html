@@ -418,6 +418,7 @@
     @keyframes burstOut { to { transform: translate(var(--dx), var(--dy)) scale(0); } }
     .ripple { width: 16px; height: 16px; margin: -8px; border: 2px solid var(--accent-2); animation: rippleOut .6s ease-out forwards; }
     @keyframes rippleOut { to { transform: scale(5); opacity: 0; } }
+    #victory { position: fixed; inset: 0; z-index: 2147483003; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; color: #f8fafc; background: radial-gradient(circle, #312e81, #020617 75%); }
   </style>
 </head>
 <body>
@@ -2485,10 +2486,23 @@
 
       // Weekly boss: 20 hours of health, shared by everyone on the leaderboard
       const BOSS_MIN = 1200;
+      // Full-screen victory, shown once in the week the boss falls
+      function victory() {
+        const screen = document.createElement("div");
+        screen.id = "victory";
+        screen.innerHTML = `<div style="font-size:90px;">🏆</div><div class="intro-title" style="font-size:clamp(40px,12vw,100px);">VICTORY</div>
+          <div>You defeated the Weekly Boss together!</div><button type="button" class="btn">Continue</button>`;
+        screen.querySelector("button").addEventListener("click", () => screen.remove());
+        document.body.append(screen);
+        const fire = () => { if (screen.isConnected) burst(Math.random() * window.innerWidth, Math.random() * window.innerHeight * 0.7); };
+        for (let i = 0; i < 24; i++) setTimeout(fire, i * 250);
+      }
+
       function renderBoss() {
         const others = (state.remotePlayers || []).filter(p => p.weekKey === mondayKey());
         const damage = Math.floor((myWeekSec() + others.reduce((a, p) => a + (p.weekSec || 0), 0)) / 60);
         const left = Math.max(0, BOSS_MIN - damage);
+        if (!left && state.bossWon !== mondayKey()) { state.bossWon = mondayKey(); saveState(); victory(); }
         extraCard("boss").innerHTML = `<div class="section-title">${left ? "👹" : "🏆"} Weekly Boss</div>
           <div class="hp"><i style="width:${left / BOSS_MIN * 100}%"></i></div>
           <div class="meta">${left ? `${left} / ${BOSS_MIN} HP. Each study minute does 1 damage. Beat it before Monday!` : "Boss defeated this week!"}</div>`;
@@ -2651,6 +2665,53 @@
         spark("ripple", e.clientX, e.clientY);
         if (b.dataset.toggleWorkout && !state.workoutDone[b.dataset.toggleWorkout]) burst(e.clientX, e.clientY);
       }, true);
+
+      // ---- 2027 resolution board ----
+      const resoCard = document.createElement("div");
+      resoCard.className = "card glass";
+      resoCard.id = "resoCard";
+      resoCard.style.marginBottom = "14px";
+      resoCard.innerHTML = `<div class="section-head"><div class="section-title">🎯 2027 Resolutions</div><span class="badge" id="resoCount"></span></div>
+        <div id="resoList"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <input type="text" id="resoInput" maxlength="120" placeholder="A goal for 2027" style="flex:1;min-width:0;cursor:text;" />
+          <button type="button" class="btn" id="resoAdd">Add</button>
+        </div>`;
+      document.getElementById("whyText").after(resoCard);
+      function renderResolutions() {
+        const list = state.resolutions || [];
+        document.getElementById("resoCount").textContent = `${list.filter(r => r.done).length}/${list.length} done`;
+        document.getElementById("resoList").innerHTML = list.map((r, i) => `
+          <div class="routine-item">
+            <input type="checkbox" data-reso="${i}" ${r.done ? "checked" : ""} aria-label="Done" />
+            <span class="list-title ${r.done ? "done" : ""}" style="flex:1;">${esc(r.text)}</span>
+            <button type="button" class="habit-del-btn" data-reso-del="${i}" title="Remove">×</button>
+          </div>`).join("");
+      }
+      document.getElementById("resoAdd").addEventListener("click", () => {
+        const input = document.getElementById("resoInput"), text = input.value.trim();
+        if (!text) return;
+        (state.resolutions = state.resolutions || []).push({ text, done: false });
+        input.value = "";
+        saveState();
+        renderResolutions();
+      });
+      document.getElementById("resoInput").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("resoAdd").click(); });
+      resoCard.addEventListener("change", e => {
+        const i = e.target.dataset.reso;
+        if (i === undefined) return;
+        state.resolutions[i].done = e.target.checked;
+        saveState();
+        renderResolutions();
+      });
+      resoCard.addEventListener("click", e => {
+        const i = e.target.closest("[data-reso-del]")?.dataset.resoDel;
+        if (i === undefined || !confirm("Remove this goal?")) return;
+        state.resolutions.splice(Number(i), 1);
+        saveState();
+        renderResolutions();
+      });
+      renderResolutions();
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
