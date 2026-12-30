@@ -2611,6 +2611,7 @@
             x.fillRect((i * 733.7) % w, (i * 397.3) % h, i % 3 ? 1.5 : 2.5, i % 3 ? 1.5 : 2.5);
           }
         }
+        drawStars(x, w, h, false);
         // sun by day, moon by night, crossing the sky
         const k = night ? ((hour - 19.5 + 24) % 24) / 9.5 : (hour - 5) / 14.5;
         x.globalAlpha = light ? 0.5 : 0.85;
@@ -2621,6 +2622,52 @@
         x.fill();
         x.shadowBlur = 0;
       }
+      // Constellations: one star per saved session, joined in groups of six
+      const SHAPES = ["The Scholar", "The Flame", "The Owl", "The Summit", "The Rocket", "The Crown"];
+      function drawStars(x, w, h, names) {
+        const seed = n => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v); };
+        const count = Math.min(240, state.studySessions.length), r = Math.min(w, h) * 0.13;
+        x.globalAlpha = 1;
+        for (let g = 0; g * 6 < count; g++) {
+          const cx = w * (0.14 + 0.72 * ((g * 0.618 + 0.1) % 1)), cy = h * (0.22 + 0.6 * ((g * 0.414 + 0.3) % 1));
+          const stars = Array.from({ length: Math.min(6, count - g * 6) }, (_, i) => {
+            const n = g * 6 + i, angle = (i + seed(n) * 0.6) / 6 * Math.PI * 2, dist = r * (0.45 + 0.55 * seed(n + 0.5));
+            return [cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist];
+          });
+          x.strokeStyle = "rgba(186,230,253,.45)";
+          x.lineWidth = 1;
+          x.beginPath();
+          stars.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py));
+          if (stars.length === 6) x.closePath();
+          x.stroke();
+          x.fillStyle = "#fff";
+          x.shadowColor = "#7dd3fc";
+          x.shadowBlur = 12;
+          stars.forEach(([px, py]) => { x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill(); });
+          x.shadowBlur = 0;
+          if (names && stars.length === 6) {
+            x.fillStyle = "#bae6fd";
+            x.font = "12px system-ui, sans-serif";
+            x.textAlign = "center";
+            x.fillText(SHAPES[g % SHAPES.length], cx, cy + r + 14);
+          }
+        }
+      }
+      const starCard = document.createElement("div");
+      starCard.className = "card glass";
+      starCard.style.marginTop = "14px";
+      starCard.innerHTML = `<div class="section-title">Your Constellations</div><div class="meta" id="starCount"></div>
+        <canvas id="starMap" width="640" height="420" style="width:100%;margin-top:10px;border-radius:12px;background:#020617;"></canvas>`;
+      document.getElementById("view-rewards").append(starCard);
+      function paintStarMap() {
+        const map = document.getElementById("starMap"), x = map.getContext("2d"), n = state.studySessions.length;
+        x.clearRect(0, 0, map.width, map.height);
+        drawStars(x, map.width, map.height, true);
+        document.getElementById("starCount").textContent = n ? `${n} star${n === 1 ? "" : "s"}. Six stars complete a constellation.` : "Finish a study session to light your first star.";
+      }
+      paintStarMap();
+      setInterval(paintStarMap, 2000);
+
       paintSky();
       setInterval(() => { if (!document.hidden) paintSky(); }, 500);
       window.addEventListener("resize", paintSky);
