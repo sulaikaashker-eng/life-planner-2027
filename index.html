@@ -877,7 +877,7 @@
 
       function getLevelInfo(totalXp) {
         let level = 1, threshold = 50, rem = Math.max(0, Math.floor(totalXp || 0));
-        while (rem >= threshold) { rem -= threshold; level += 1; threshold *= 3; }
+        while (rem >= threshold) { rem -= threshold; level += 1; threshold *= 2; }
         return { level, currentXp: rem, neededXp: threshold, pct: Math.min(100, Math.round((rem / threshold) * 100)) };
       }
 
