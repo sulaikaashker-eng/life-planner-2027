@@ -878,7 +878,9 @@
       function getLevelInfo(totalXp) {
         let level = 1, threshold = 50, rem = Math.max(0, Math.floor(totalXp || 0));
         while (rem >= threshold) { rem -= threshold; level += 1; threshold *= 2; }
-        return { level, currentXp: rem, neededXp: threshold, pct: Math.min(100, Math.round((rem / threshold) * 100)) };
+        // The bar counts total XP, so it does not restart from 0 on a new level
+        const total = Math.max(0, Math.floor(totalXp || 0)), next = total - rem + threshold;
+        return { level, currentXp: total, neededXp: next, pct: Math.min(100, Math.round((total / next) * 100)) };
       }
 
       function awardXp(amount) {
