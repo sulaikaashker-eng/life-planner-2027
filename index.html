@@ -515,7 +515,7 @@
           <div class="card glass">
             <div class="section-head">
               <div class="section-title">Today's Priorities</div>
-              <span class="meta" id="top3Count">0/0 done</span>
+              <span style="display:inline-flex;align-items:center;gap:8px;"><input type="time" id="top3Time" aria-label="Time for the next priority (optional)" title="Time for the next priority (optional)" style="width:auto;font-size:11px;padding:2px 6px;border:1px solid rgba(148,163,184,.3);border-radius:6px;background:transparent;color:#94a3b8;opacity:.75;" /><span class="meta" id="top3Count">0/0 done</span></span>
             </div>
             <div id="top3List"></div>
             <div class="row-form">
@@ -1170,8 +1170,8 @@
         document.getElementById("ringPct").textContent = `${pct}%`;
 
         document.getElementById("top3Count").textContent = `${state.top3.filter(t => t.done).length}/${state.top3.length} done`;
-        document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => `
-          <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><button type="button" class="habit-del-btn" data-del-top3="${i}">×</button></div>
+        if (!document.activeElement?.matches("[data-top3-time]")) document.getElementById("top3List").innerHTML = state.top3.length ? state.top3.map((item, i) => [item, i]).sort(([a], [b]) => (a.time || "99").localeCompare(b.time || "99")).map(([item, i]) => `
+          <div class="list-item"><div class="list-left"><input type="checkbox" ${item.done ? "checked" : ""} data-top3="${i}" /><span class="list-title ${item.done ? "done" : ""}">${esc(item.text)}</span></div><div style="display:flex;align-items:center;gap:8px;"><input type="time" value="${esc(item.time || "")}" data-top3-time="${i}" aria-label="Scheduled time" /><button type="button" class="habit-del-btn" data-del-top3="${i}">×</button></div></div>
         `).join("") : `<div class="empty-box">No priorities set yet.</div>`;
 
         const myXp = getMyTotalXp();
@@ -1704,7 +1704,11 @@
       document.getElementById("top3Add").addEventListener("click", () => {
         const inp = document.getElementById("top3Input");
         if (!inp.value.trim()) return;
-        state.top3.push({ text: inp.value.trim(), done: false });
+        const added = { text: inp.value.trim(), done: false };
+        state.top3.push(added);
+        const timeBox = document.getElementById("top3Time");
+        setPriorityTime(added, timeBox.value);
+        timeBox.value = "";
         inp.value = "";
         saveState();
         renderAll();
@@ -2819,6 +2823,44 @@
       });
       applyVibe();
       setInterval(applyVibe, 2000); // unlocks as soon as you level up
+
+      // ---- Scheduled priorities: reminder at the chosen time ----
+      const nowHM = () => new Date().toTimeString().slice(0, 5);
+      function askToNotify() {
+        if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+      }
+      function setPriorityTime(item, time) {
+        item.time = time;
+        item.remindedOn = time && time <= nowHM() ? todayKey() : ""; // a time already past does not ring
+        if (time) askToNotify();
+        saveState();
+      }
+      document.addEventListener("change", e => {
+        const i = e.target.dataset?.top3Time;
+        if (i === undefined) return;
+        setPriorityTime(state.top3[Number(i)], e.target.value);
+        renderAll();
+      });
+      function checkSchedule() {
+        const due = state.top3.filter(t => t.time && !t.done && t.time <= nowHM() && t.remindedOn !== todayKey());
+        if (!due.length) return;
+        due.forEach(t => t.remindedOn = todayKey());
+        saveState();
+        const text = `⏰ Time for: ${due.map(t => t.text).join(", ")}`;
+        const banner = document.createElement("div");
+        banner.className = "level-banner";
+        banner.setAttribute("role", "alert");
+        banner.style.cssText = "white-space:normal;max-width:90vw;";
+        banner.textContent = text;
+        document.body.append(banner);
+        setTimeout(() => banner.remove(), 6000);
+        chime();
+        if (window.Notification && Notification.permission === "granted") {
+          navigator.serviceWorker?.ready.then(r => r.showNotification("Lock In", { body: text })).catch(() => {});
+        }
+      }
+      checkSchedule();
+      setInterval(checkSchedule, 10000);
 
       setInterval(() => { if (state.activeSession) updateTimerUI(); }, 100);
       setInterval(() => {
